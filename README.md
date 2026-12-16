@@ -53,3 +53,12 @@ git add .
 git commit -m "AppleSkin 수정"
 josh push
 ```
+
+## 작업 시 주의사항
+
+### Josh에서 새 오버레이가 보이지 않는 경우
+
+`filters/buildscript.josh`를 적용하면 `overlay/mods/sable/neoforge/build.gradle`이
+`mods/sable/neoforge/build.gradle`로 보입니다. 오버레이에 원본 내용을 그대로 복사하면 필터를
+적용한 결과가 이전과 같아서 Josh가 변경 사항이 없다고 표시할 수 있습니다.
+위에다가 주석이라도 하나 추가해 내용릏 다르게 해야만 합니다.
