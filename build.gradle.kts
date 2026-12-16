@@ -215,7 +215,6 @@ dependencies {
 
     localRuntime("mezz.jei:jei-$minecraftVersion-neoforge:19.27.0.340")
     localRuntime("dev.emi:emi-neoforge:1.1.22+$minecraftVersion")
-    localRuntime("org.appliedenergistics:guideme:21.1.1")
     localRuntime("com.github.glitchfiend:TerraBlender-neoforge:$minecraftVersion-4.1.0.8")
 
     // sodium 추가하려면 아래 줄 주석 해제할 것
@@ -227,7 +226,7 @@ dependencies {
     implementation("maven.modrinth:createaddition:vD7sHwsm") // 1.7.1
     implementation("maven.modrinth:create-dragons-plus:b0u9vk8C") // 1.11.9
     implementation("maven.modrinth:create-enchantment-industry:WJ2VPWAG") // 2.5.4
-    implementation("maven.modrinth:ae2:7Ac6mXbf") // 19.2.20
+    implementation(project(":ae2"))
     implementation(project(":sable:neoforge"))
 
     add("additionalRuntimeClasspath", "org.jetbrains:annotations")

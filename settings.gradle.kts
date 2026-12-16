@@ -13,6 +13,9 @@ plugins {
 rootProject.name = "codinglab-modpack-1.21.1"
 
 include("updater")
+include(":ae2")
+project(":ae2").projectDir = file("mods/Applied-Energistics-2")
+
 include(":sable")
 project(":sable").projectDir = file("mods/sable")
 for (part in listOf("common", "neoforge", "sable_rapier")) {

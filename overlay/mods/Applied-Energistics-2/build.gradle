@@ -22,12 +22,12 @@ plugins {
 }
 
 // The modpack owns the Gradle root. Read AE2's versions from its own checkout.
-def ae2 = new Properties()
-file('gradle.properties').withInputStream { ae2.load(it) }
+def ae2Properties = new Properties()
+file('gradle.properties').withInputStream { ae2Properties.load(it) }
 group = 'org.appliedenergistics'
 version = '19.2.20'
 base.archivesName = 'appliedenergistics2'
-java.toolchain.languageVersion = JavaLanguageVersion.of(ae2.java_version)
+java.toolchain.languageVersion = JavaLanguageVersion.of(ae2Properties.java_version)
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
@@ -88,19 +88,23 @@ sourceSets {
     buildtools
 }
 
+configurations {
+    buildtoolsImplementation.extendsFrom(compileClasspath)
+}
+
 dependencies {
-    implementation("org.appliedenergistics:guideme:${ae2.guideme_version}")
+    implementation("org.appliedenergistics:guideme:${ae2Properties.guideme_version}")
 
     // compile against provided APIs
-    compileOnly "dev.emi:emi-neoforge:${ae2.emi_version}:api"
-    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${ae2.rei_version}"
-    compileOnly "mcp.mobius.waila:wthit-api:neo-${ae2.wthit_version}"
-    compileOnly "curse.maven:jade-324717:${ae2.jade_file_id}"
-    compileOnly "mcjty.theoneprobe:theoneprobe:${ae2.top_version}"
+    compileOnly "dev.emi:emi-neoforge:${ae2Properties.emi_version}:api"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${ae2Properties.rei_version}"
+    compileOnly "mcp.mobius.waila:wthit-api:neo-${ae2Properties.wthit_version}"
+    compileOnly "curse.maven:jade-324717:${ae2Properties.jade_file_id}"
+    compileOnly "mcjty.theoneprobe:theoneprobe:${ae2Properties.top_version}"
 
     // unit test dependencies
-    testImplementation(platform("org.junit:junit-bom:${ae2.junit_version}"))
-    testImplementation(platform("org.assertj:assertj-bom:${ae2.assertj_version}"))
+    testImplementation(platform("org.junit:junit-bom:${ae2Properties.junit_version}"))
+    testImplementation(platform("org.assertj:assertj-bom:${ae2Properties.assertj_version}"))
     testImplementation("org.junit.jupiter:junit-jupiter-api")
     testImplementation("org.junit.jupiter:junit-jupiter-params")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
@@ -155,7 +159,7 @@ final generateModMetadata = tasks.register('generateModMetadata', ProcessResourc
             'top_version_range',
             'jade_version_range',
             'guideme_version'
-    ].collectEntries { [it, ae2[it]] }
+    ].collectEntries { [it, ae2Properties[it]] }
 
     projectProperties.version = project.version.toString()
 
