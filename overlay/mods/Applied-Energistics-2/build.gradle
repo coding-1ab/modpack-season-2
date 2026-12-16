@@ -1,0 +1,183 @@
+/*
+ * This file is part of Applied Energistics 2.
+ * Copyright (c) 2013 - 2015, AlgorithmX2, All rights reserved.
+ *
+ * Applied Energistics 2 is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Applied Energistics 2 is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Applied Energistics 2.  If not, see <http://www.gnu.org/licenses/lgpl>.
+ */
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// The modpack owns the Gradle root. Read AE2's versions from its own checkout.
+def ae2 = new Properties()
+file('gradle.properties').withInputStream { ae2.load(it) }
+group = 'org.appliedenergistics'
+version = '19.2.20'
+base.archivesName = 'appliedenergistics2'
+java.toolchain.languageVersion = JavaLanguageVersion.of(ae2.java_version)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    maven {
+        url = 'https://maven.shedaniel.me/'
+        content {
+            includeGroup 'me.shedaniel'
+            includeGroup 'me.shedaniel.cloth'
+            includeGroup 'dev.architectury'
+        }
+    }
+    maven {
+        url = 'https://maven2.bai.lol'
+        content {
+            includeGroup 'mcp.mobius.waila'
+            includeGroup 'lol.bai'
+        }
+    }
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/'
+        content {
+            includeGroup 'dev.emi'
+        }
+    }
+    maven {
+        name = 'cursemaven'
+        url = 'https://www.cursemaven.com'
+        content {
+            includeGroup 'curse.maven'
+        }
+    }
+    maven { // for TOP
+        url = 'https://maven.k-4u.nl/'
+        content {
+            includeGroup 'mcjty.theoneprobe'
+        }
+    }
+    maven {
+        url = 'https://maven.theillusivec4.top/'
+        content {
+            includeGroup 'top.theillusivec4.curios'
+        }
+    }
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
+    mavenCentral()
+}
+
+sourceSets {
+    main.resources.srcDir 'src/generated/resources'
+    buildtools
+}
+
+dependencies {
+    implementation("org.appliedenergistics:guideme:${ae2.guideme_version}")
+
+    // compile against provided APIs
+    compileOnly "dev.emi:emi-neoforge:${ae2.emi_version}:api"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${ae2.rei_version}"
+    compileOnly "mcp.mobius.waila:wthit-api:neo-${ae2.wthit_version}"
+    compileOnly "curse.maven:jade-324717:${ae2.jade_file_id}"
+    compileOnly "mcjty.theoneprobe:theoneprobe:${ae2.top_version}"
+
+    // unit test dependencies
+    testImplementation(platform("org.junit:junit-bom:${ae2.junit_version}"))
+    testImplementation(platform("org.assertj:assertj-bom:${ae2.assertj_version}"))
+    testImplementation("org.junit.jupiter:junit-jupiter-api")
+    testImplementation("org.junit.jupiter:junit-jupiter-params")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
+    testImplementation("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.assertj:assertj-core")
+    testImplementation("com.google.guava:guava-testlib:21.0")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.12.0")
+    testImplementation("net.neoforged:testframework:${rootProject.neo_version}")
+}
+
+test {
+    useJUnitPlatform()
+
+    // Might not need this anymore...
+    systemProperty "guideme.ae2.guide.sources", file("guidebook").absolutePath
+}
+
+dependencies {
+    buildtoolsImplementation 'de.siegmar:fastcsv:2.1.0'
+    buildtoolsImplementation 'com.google.code.gson:gson:2.8.9'
+}
+
+neoForge {
+    version = rootProject.neo_version
+    parchment {
+        minecraftVersion = rootProject.parchment_minecraft_version
+        mappingsVersion = rootProject.parchment_mappings_version
+    }
+    validateAccessTransformers = true
+    mods {
+        ae2 {
+            sourceSet sourceSets.main
+        }
+    }
+    unitTest {
+        enable()
+        testedMod = mods.ae2
+    }
+}
+
+final generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    group = 'build'
+    from('src/main/neoforge.mods.toml') {
+        rename '(.*)', 'META-INF/$1'
+    }
+    into 'build/generated/modMetadata'
+
+    // Exposed project properties
+    Map<String, String> projectProperties = [
+            'minecraft_version',
+            'neoforge_version_range',
+            'top_version_range',
+            'jade_version_range',
+            'guideme_version'
+    ].collectEntries { [it, ae2[it]] }
+
+    projectProperties.version = project.version.toString()
+
+    // Ensure the resources get re-evaluate when the version changes
+    inputs.properties projectProperties
+    expand projectProperties
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('jar', Jar) {
+    exclude '/.cache'
+    from('guidebook') {
+        into 'assets/ae2/ae2guide'
+    }
+}
+
+check.dependsOn tasks.register('validateResources', JavaExec) {
+    group = "verification"
+    classpath = sourceSets.buildtools.runtimeClasspath
+    mainClass = 'ValidateResourceIds'
+    workingDir "."
+    args "guidebook"
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+}
