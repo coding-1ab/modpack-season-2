@@ -211,7 +211,7 @@ dependencies {
 
     localRuntime("net.createmod.ponder:ponder-neoforge:${property("ponder_version")}+mc$minecraftVersion")
     localRuntime("dev.engine-room.flywheel:flywheel-neoforge-${property("minecraft_version")}:${property("flywheel_version")}")
-    localRuntime("com.tterrag.registrate:Registrate:${property("registrate_version")}")
+    implementation("com.tterrag.registrate:Registrate:${property("registrate_version")}")
 
     localRuntime("mezz.jei:jei-$minecraftVersion-neoforge:19.27.0.340")
     localRuntime("dev.emi:emi-neoforge:1.1.22+$minecraftVersion")
@@ -223,12 +223,12 @@ dependencies {
     // localRuntime("maven.modrinth:sodium:mc$minecraftVersion-$sodiumVersion-neoforge")
     localRuntime("curse.maven:spark-361579:6225208")
 
-    compileOnly("com.simibubi.create:create-1.21.1")
-    compileOnly("com.mrh0.createaddition:createaddition")
-    compileOnly("plus.dragons.createdragonsplus:create-dragons-plus")
-    compileOnly("plus.dragons.createenchantmentindustry:create-enchantment-industry")
-    compileOnly("org.appliedenergistics:appliedenergistics2")
-    implementation("dev.ryanhcode.sable:sable-neoforge-$minecraftVersion")
+    implementation("com.simibubi.create:create-$minecraftVersion:6.0.10-280") { isTransitive = false }
+    implementation("maven.modrinth:createaddition:vD7sHwsm") // 1.7.1
+    implementation("maven.modrinth:create-dragons-plus:b0u9vk8C") // 1.11.9
+    implementation("maven.modrinth:create-enchantment-industry:WJ2VPWAG") // 2.5.4
+    implementation("maven.modrinth:ae2:7Ac6mXbf") // 19.2.20
+    implementation(project(":sable:neoforge"))
 
     add("additionalRuntimeClasspath", "org.jetbrains:annotations")
 }
