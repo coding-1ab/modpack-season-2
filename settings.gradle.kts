@@ -13,7 +13,14 @@ plugins {
 rootProject.name = "codinglab-modpack-1.21.1"
 
 include("updater")
+include(":sable")
+project(":sable").projectDir = file("mods/sable")
+for (part in listOf("common", "neoforge", "sable_rapier")) {
+    include(":sable:$part")
+    project(":sable:$part").projectDir = file("mods/sable/$part")
+}
 
+/* Composite mods are disabled while migrating to subprojects.
 addMods {
     addMod(
         filePath = "./mods/Create",
@@ -273,22 +280,6 @@ addMods {
         ),
     )
     addMod(
-        filePath = "./mods/sable",
-        includeTransitive = false,
-        modProjects = listOf(
-            modProject(
-                dependencyNotations = listOf("dev.ryanhcode.sable:sable-neoforge-1.21.1"),
-                projectPath = ":neoforge",
-                shouldUnpack = true,
-            ),
-            modProject(
-                dependencyNotations = listOf("dev.ryanhcode.sable:sable-common-1.21.1"),
-                projectPath = ":common",
-                shouldUnpack = false,
-            ),
-        )
-    )
-    addMod(
         filePath = "./mods/Veil",
         includeTransitive = false,
         modProjects = listOf(
@@ -433,3 +424,4 @@ addMods {
 
     includeExtra("extra_mods.txt")
 }
+*/
