@@ -1,6 +1,6 @@
 :[
   :exclude[:[
-    ::overlay/
+    ::overlay/mods
     ::mods/:[
       ::**/build.gradle
       ::**/settings.gradle
