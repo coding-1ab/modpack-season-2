@@ -1,0 +1,38 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+ext.modPropertyFiles = ['gradle.properties', 'neoforge/gradle.properties']
+ext.modTokens = { props -> [createVersion: props.createVersion.split('-')[0]] }
+ext.modTemplates = ['assets/create_new_age/models/block/generator_coil/*.json']
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+// NeoForge equivalent of Create New Age's common access widener.
+def accessResources = rootProject.file('gradle/create-new-age')
+sourceSets.main.resources.srcDir accessResources
+neoForge.accessTransformers.from(new File(accessResources, 'META-INF/accesstransformer.cfg'))
+
+// Heat casing registration reads Create's andesite casing immediately.
+processResources {
+    filesMatching('META-INF/neoforge.mods.toml') {
+        boolean createDependency = false
+        filter { line ->
+            if (line.trim().startsWith('modId=')) createDependency = line.trim() == 'modId="create"'
+            createDependency ? line.replace('ordering="NONE"', 'ordering="AFTER"') : line
+        }
+    }
+}
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':CC-Tweaked')
+    compileOnly project(':createaddition')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    jarJar(implementation('org.antarcticgardens.esl:esl-neoforge-1.21.1:1.0.3+neoforge-mc1.21.1'))
+    optional 'org.openjdk.nashorn:nashorn-core:15.4'
+    jarJar 'org.jheaps:jheaps:0.14'
+    jarJar 'org.apfloat:apfloat:1.16.0'
+    jarJar(implementation('org.jgrapht:jgrapht-core:1.5.3'))
+}

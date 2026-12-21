@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+ext.modTokens = { props ->
+    [integration_mixin_blocks: "[[mixins]]\nconfig=\"${props.mod_id}.farmersdelight.mixins.json\"",
+     integration_dependency_blocks: '']
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+addModSources('src/integration/farmersdelight')
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':CreateDragonPlus')
+    compileOnly project(':FarmersDelight')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    jarJar(implementation('me.fallenbreath:conditional-mixin-neoforge:0.6.4'))
+}

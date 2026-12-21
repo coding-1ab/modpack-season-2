@@ -1,0 +1,18 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':Veil')
+    compileOnly project(':sable:neoforge')
+    compileOnly project(':sable-companion')
+    compileOnly project(':simulated')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    jarJar(implementation("dev.kosmx.player-anim:player-animation-lib-forge:${modProperties.player_anim_version}"))
+    optional "maven.modrinth:entity-model-features:${modProperties.emf_version}"
+    optional "maven.modrinth:entitytexturefeatures:${modProperties.etf_version}"
+}

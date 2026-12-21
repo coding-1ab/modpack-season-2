@@ -1,0 +1,41 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+def buildVersion = modProperties.mod_version
+
+def revision = providers.exec {
+    workingDir rootDir
+    commandLine 'git', 'log', '-1', '--format=%h', '--', 'mods/Create'
+}.standardOutput.asText.get().trim()
+def info = tasks.register('generateBuildInfo', Sync) {
+    inputs.property('revision', revision)
+    inputs.property('version', buildVersion)
+    from('src/main/java-templates') {
+        rename { it - '.peb' }
+        filter { line -> line.replace('{{ version }}', buildVersion).replace('{{ gitCommit }}', revision) }
+    }
+    into layout.buildDirectory.dir('generated/sources/buildInfo')
+}
+sourceSets.main.java.srcDir info
+
+dependencies {
+    compileOnly project(':cc-api')
+    compileOnly project(':FarmersDelight')
+    jarJar(api('com.tterrag.registrate:Registrate:MC1.21-1.3.0+67'))
+    jarJar(api('dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6'))
+    jarJar(api('net.createmod.ponder:ponder-neoforge:1.0.85+mc1.21.1') { transitive = false })
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    optional 'top.theillusivec4.curios:curios-neoforge:9.2.2+1.21.1:api'
+    optional 'maven.modrinth:sodium:mc1.21.1-0.6.9-neoforge'
+    optional 'dev.ftb.mods:ftb-chunks-neoforge:2101.1.1'
+    optional 'dev.ftb.mods:ftb-teams-neoforge:2101.1.0'
+    optional 'dev.ftb.mods:ftb-library-neoforge:2101.1.3'
+    optional 'maven.modrinth:journeymap:1.21.1-6.0.0-beta.54+neoforge'
+    optional 'info.journeymap:journeymap-api-neoforge:2.0.0-1.21.1-20260205.200232-15'
+    optional 'xaero.lib:xaerolib-neoforge-1.21:1.0.42'
+    optional 'curse.maven:xaeros-world-map-317780:7401095'
+}

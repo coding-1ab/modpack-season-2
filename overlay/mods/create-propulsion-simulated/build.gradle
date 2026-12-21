@@ -1,0 +1,20 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':CC-Tweaked')
+    compileOnly project(':Veil')
+    compileOnly project(':sable:neoforge')
+    compileOnly project(':sable-companion')
+    compileOnly project(':simulated')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    optional 'dev.latvian.mods:kubejs-neoforge:2101.7.2-build.336'
+    implementation 'com.fasterxml.jackson.core:jackson-annotations:2.18.2'
+    implementation 'org.joml:joml-primitives:1.10.0'
+    jarJar(implementation('com.github.bawnorton.mixinsquared:mixinsquared-forge:0.3.2-beta.4'))
+}

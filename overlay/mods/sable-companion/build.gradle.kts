@@ -1,0 +1,6 @@
+plugins {
+    `java-library`
+    id("net.neoforged.moddev")
+}
+
+apply(from = rootProject.file("gradle/mod.gradle"))

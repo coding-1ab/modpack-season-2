@@ -1,0 +1,23 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+neoForge.interfaceInjectionData.from(file('src/interfaces.json'))
+sourceSets.create('coremod')
+neoForge.addModdingDependenciesTo(sourceSets.coremod)
+def coreJar = tasks.register('coremodJar', Jar) {
+    from(sourceSets.coremod.output)
+    archiveClassifier = 'coremod'
+    manifest.attributes('Automatic-Module-Name': 'quicksand.coremod', 'FMLModType': 'LIBRARY')
+}
+dependencies {
+    jarJar files(coreJar)
+    coremodCompileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    coremodAnnotationProcessor 'com.google.auto.service:auto-service:1.1.1'
+
+    optional "mcp.mobius.waila:wthit-api:neo-${modProperties.wthit_version}"
+    optional "maven.modrinth:jade:${modProperties.jade_version}"
+}

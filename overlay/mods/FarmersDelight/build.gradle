@@ -1,0 +1,13 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    optional 'dev.emi:emi-neoforge:1.1.22+1.21.1'
+    compileOnly project(':AppleSkin')
+    compileOnly 'com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21:20.0.21'
+}

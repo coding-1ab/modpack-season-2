@@ -1,0 +1,20 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+ext.modTokens = { props -> [rpl_neoforge_version: props.rpl_neoforge_version_range] }
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':sable:neoforge')
+    compileOnly project(':sable-companion')
+    compileOnly project(':simulated')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    optional 'com.copycatsplus:copycats:3.0.4+mc.1.21.1-neoforge'
+    implementation "com.rbasamoyai:ritchiesprojectilelib:${modProperties.rpl_version}+mc.1.21.1-neoforge"
+    optional "maven.modrinth:framedblocks:${modProperties.framedblocks_version}"
+    optional 'top.theillusivec4.curios:curios-neoforge:9.2.2+1.21.1:api'
+}

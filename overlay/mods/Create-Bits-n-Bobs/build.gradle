@@ -1,0 +1,22 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':CC-Tweaked')
+    compileOnly project(':Veil')
+    compileOnly project(':create_connected')
+    compileOnly project(':sable-companion')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    implementation('com.cake.azimuth:azimuth:1.4.6') { transitive = false }
+    implementation("com.cake.struts:struts:${modProperties.struts_version}") { transitive = false }
+    optional "maven.modrinth:slice-and-dice:${modProperties.create_slice_and_dice_version}"
+    optional "maven.modrinth:hypertube:${modProperties.create_hypertube_version}"
+    optional "maven.modrinth:create-additional-logistics:${modProperties.createadditionallogistics_version}"
+    optional "maven.modrinth:create-encased:${modProperties.create_encased_version}"
+    optional "maven.modrinth:create-design-n-decor:${modProperties.dndecor_version}"
+}

@@ -106,6 +106,11 @@ neoForge {
     }
 }
 
+// Project dependencies resolve their transitive artifacts in the consuming project.
+allprojects {
+    apply(from = rootProject.file("gradle/mod-repositories.gradle"))
+}
+
 repositories {
     mavenCentral()
     maven {
@@ -209,9 +214,6 @@ dependencies {
     testImplementation(kotlin("test"))
     implementation("thedarkcolour:kotlinforforge-neoforge:5.+")
 
-    localRuntime("net.createmod.ponder:ponder-neoforge:${property("ponder_version")}+mc$minecraftVersion")
-    localRuntime("dev.engine-room.flywheel:flywheel-neoforge-${property("minecraft_version")}:${property("flywheel_version")}")
-    implementation("com.tterrag.registrate:Registrate:${property("registrate_version")}")
 
     localRuntime("mezz.jei:jei-$minecraftVersion-neoforge:19.27.0.340")
     localRuntime("dev.emi:emi-neoforge:1.1.22+$minecraftVersion")
@@ -222,11 +224,10 @@ dependencies {
     // localRuntime("maven.modrinth:sodium:mc$minecraftVersion-$sodiumVersion-neoforge")
     localRuntime("curse.maven:spark-361579:6225208")
 
-    implementation("com.simibubi.create:create-$minecraftVersion:6.0.10-280") { isTransitive = false }
-    implementation("maven.modrinth:createaddition:vD7sHwsm") // 1.7.1
-    implementation("maven.modrinth:create-dragons-plus:b0u9vk8C") // 1.11.9
-    implementation("maven.modrinth:create-enchantment-industry:WJ2VPWAG") // 2.5.4
-    implementation(project(":ae2"))
+    // Only deployable mods belong on the game classpath.
+    rootProject.childProjects.keys.filterNot { it in setOf("updater", "cc-api", "sable") }.forEach {
+        implementation(project(":$it"))
+    }
     implementation(project(":sable:neoforge"))
 
     add("additionalRuntimeClasspath", "org.jetbrains:annotations")

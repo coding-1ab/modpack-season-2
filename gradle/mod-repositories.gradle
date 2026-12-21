@@ -1,0 +1,36 @@
+repositories {
+    mavenCentral()
+    maven { url = uri('https://maven.blamejared.com'); content { includeGroupByRegex('com[.]blamejared.*'); includeGroupByRegex('org[.]openzen.*') } }
+    maven { url = uri('https://maven2.bai.lol'); content { includeGroup('mcp.mobius.waila') } }
+    def repo = { String endpoint, String... groups ->
+        maven {
+            url = uri("https://$endpoint")
+            content { groups.each { includeGroup(it) } }
+        }
+    }
+    repo('api.modrinth.com/maven', 'maven.modrinth')
+    repo('cursemaven.com', 'curse.maven')
+    repo('maven.blamejared.com', 'mezz.jei','foundry.imguimc','gg.moonflower','io.github.ocelot','com.hrznstudio')
+    repo('maven.squiddev.cc/mirror', 'cc.tweaked','net.commoble.morered')
+    repo('maven.createmod.net','net.createmod.ponder','dev.engine-room.flywheel')
+    repo('maven.ithundxr.dev/snapshots','com.tterrag.registrate')
+    repo('maven.theillusivec4.top','top.theillusivec4.curios')
+    repo('maven.ftb.dev/releases','dev.ftb.mods')
+    repo('jm.gserv.me/repository/maven-public','info.journeymap')
+    repo('chocolateminecraft.com/maven','xaero.lib')
+    repo('maven.terraformersmc.com','dev.emi')
+    repo('maven.caffeinemc.net/releases','net.caffeinemc')
+    repo('maven.ryanhcode.dev/releases','foundry.imguimc','gg.moonflower','io.github.ocelot')
+    repo('maven.minecraftforge.net','com.github.glitchfiend')
+    repo('maven.su5ed.dev/releases','org.sinytra.forgified-fabric-api')
+    repo('maven.realrobotix.me/copycats','com.copycatsplus')
+    repo('maven.realrobotix.me/master','com.rbasamoyai')
+    repo('maven.realrobotix.me/createbigcannons','com.rbasamoyai')
+    repo('maven.kosmx.dev','dev.kosmx.player-anim')
+    repo('maven.fallenbreath.me/releases','me.fallenbreath')
+    repo('maven.idiotss.com/releases','org.antarcticgardens.esl')
+    repo('maven.latvian.dev/releases','dev.latvian.mods')
+    repo('maven.bawnorton.com/releases','com.github.bawnorton.mixinsquared')
+    repo('maven.azmod.net/releases','com.cake.azimuth','com.cake.struts')
+    repo('maven.azmod.net/snapshots','com.cake.azimuth','com.cake.struts')
+}

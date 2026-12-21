@@ -1,0 +1,14 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+ext.modTokens = { props ->
+    [minPuzzlesVersion: props.dependenciesMinPuzzlesLibVersion, modPageUrl: props.modSourceUrl]
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    implementation 'curse.maven:puzzleslib-495476:7140307'
+}

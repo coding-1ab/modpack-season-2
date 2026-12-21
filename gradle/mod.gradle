@@ -1,0 +1,88 @@
+def props = new Properties()
+def readProperties = { File f ->
+    if (f.isFile()) f.withInputStream { props.load(it) }
+}
+
+def propertyFiles = project.ext.has('modPropertyFiles') ? modPropertyFiles : ['gradle.properties']
+propertyFiles.each { readProperties(file(it)) }
+ext.modProperties = props
+
+group = props.group ?: props.mod_group_id ?: "dev.codinglabs.mods"
+version = props.mod_version ?: props.modVersion ?: props.version ?: rootProject.version
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+neoForge {
+    version = rootProject.neo_version
+    parchment {
+        minecraftVersion = rootProject.parchment_minecraft_version
+        mappingsVersion = rootProject.parchment_mappings_version
+    }
+}
+
+ext.addModSources = { String dir ->
+    sourceSets.main.java.srcDir "$dir/java"
+    sourceSets.main.resources.srcDir "$dir/resources"
+}
+sourceSets.main.resources.srcDirs 'src/generated/resources', 'src/main/templates'
+if (file('common/src/main').exists()) addModSources('common/src/main')
+if (file('neoforge/src/main').exists()) {
+    addModSources('neoforge/src/main')
+    sourceSets.main.resources.srcDir 'common/src/generated/resources'
+    sourceSets.main.resources.srcDir 'neoforge/src/generated/resources'
+}
+
+// Keep compatibility fixes out of imported sources. Only replace the affected
+// file, so IDE navigation and incremental builds still use upstream sources.
+ext.patchSource = { String root, String relative, Closure transform ->
+    def original = file("$root/$relative")
+    def patch = tasks.register('preparePatchedSource', Sync) {
+        from(root) {
+            include relative
+            filter(transform)
+        }
+        into layout.buildDirectory.dir('generated/sources/patched')
+    }
+    sourceSets.main.java.exclude { it.file == original }
+    sourceSets.main.java.srcDir patch
+}
+
+sourceSets.main.resources.srcDirs.each { dir ->
+    def at = new File(dir, 'META-INF/accesstransformer.cfg')
+    if (at.exists()) neoForge.accessTransformers.from(at)
+}
+
+// Optional integrations only need the API present at compile time.
+ext.optional = { String notation ->
+    dependencies.compileOnly(notation) { transitive = false }
+}
+
+dependencies {
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+}
+
+jar {
+    manifest.attributes('Implementation-Version': project.version)
+}
+
+def tokens = new LinkedHashMap(props).findAll { k, v -> !k.startsWith('org.gradle.') }
+tokens.version = version.toString()
+tokens['file.jarVersion'] = tokens.version
+tokens.minecraft_version = props.minecraft_version ?: rootProject.minecraft_version
+tokens.neoVersion = rootProject.neo_version
+tokens.loader_version_range = props.loader_version_range ?: props.neoforge_loader_version_range
+if (project.ext.has('modTokens')) tokens.putAll(modTokens(props))
+def templates = ['META-INF/neoforge.mods.toml', 'pack.mcmeta', '*.mixins.json']
+if (project.ext.has('modTemplates')) templates.addAll(modTemplates)
+tokens = tokens.findAll { k, v -> v != null }
+processResources {
+    inputs.properties(tokens)
+    inputs.file(project.buildFile)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude '**/.cache/**'
+    filesMatching(templates) {
+        filter { line -> line.replaceAll(/\$\{([^}]+)\}/) { all, key -> tokens.getOrDefault(key.trim(), all) } }
+    }
+}

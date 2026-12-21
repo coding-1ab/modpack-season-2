@@ -1,0 +1,20 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+// find() now returns a nullable RecipeHolder, not an Optional.
+patchSource('src/main/java', 'com/mrh0/createaddition/blocks/tesla_coil/TeslaCoilBlockEntity.java') { line ->
+    line.replace('recipeCache.isPresent()', 'recipeCache != null')
+        .replace('recipeCache.get().value()', 'recipeCache.value()')
+}
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':CC-Tweaked')
+    compileOnly project(':sable:neoforge')
+    compileOnly project(':sable-companion')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+}

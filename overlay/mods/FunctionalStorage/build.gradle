@@ -1,0 +1,17 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    implementation 'com.hrznstudio:titanium:1.21-4.0.34'
+    optional 'curse.maven:jade-324717:5444008'
+    optional 'curse.maven:the-one-probe-245211:5475189'
+    optional 'curse.maven:architectury-api-419699:5786327'
+    optional 'curse.maven:ftb-library-forge-404465:6711324'
+    optional 'curse.maven:ftb-teams-forge-404468:6119437'
+    optional 'curse.maven:ftb-chunks-forge-314906:6504893'
+}

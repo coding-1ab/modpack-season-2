@@ -1,0 +1,12 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    compileOnly project(':Create')
+    compileOnly project(':sable-companion')
+    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+}
