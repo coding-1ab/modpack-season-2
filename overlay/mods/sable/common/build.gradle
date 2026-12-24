@@ -54,11 +54,9 @@ dependencies {
 
     implementation "org.apache.maven:maven-artifact:3.8.5"
 
-    api "dev.ryanhcode.sable-companion:sable-companion-common-$minecraft_version:$sable_companion_version"
+    api project(':sable-companion')
 
-    implementation("foundry.veil:veil-common-${project.minecraft_version}:${project.veil_version}") {
-        exclude group: "maven.modrinth"
-    }
+    implementation project(':Veil')
     compileOnly("foundry.imguimc:imguimc-common-${project.minecraft_version}:${project.imguimc_version}")
 
     compileOnly("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forgeconfigapiport_version}") {

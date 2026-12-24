@@ -9,7 +9,7 @@ sourceSets.main {
 }
 
 neoForge {
-    version = neoforge_version
+    version = rootProject.neo_version
     // Automatically enable neoforge AccessTransformers if the file exists
     def at = project(':sable:common').file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {
@@ -77,20 +77,12 @@ dependencies {
     compileOnly(project(':sable:common')) {
         capabilities { requireCapability "$group:$mod_id" }
     }
-    jarJar(api("dev.ryanhcode.sable-companion:sable-companion-common-${project.minecraft_version}:[${project.sable_companion_version},)")) {
-        version {
-            prefer project.sable_companion_version
-        }
-    }
+    api project(':sable-companion')
 
     compileOnly "maven.modrinth:distanthorizons:$project.distant_horizons_version"
     compileOnly "maven.modrinth:backpacks-for-dummies:$project.backpacks_for_dummies_version"
 
-    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
-    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
-    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
-    implementation("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
-    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+    implementation project(':Create')
 
     compileOnly("maven.modrinth:protomanlys-weather:${pmweather_version}")
     compileOnly("io.github.mortuusars.exposure:exposure-${minecraft_version}-neoforge:${project.exposure_version}") { transitive = false }
@@ -102,10 +94,7 @@ dependencies {
     compileOnly("maven.modrinth:iris:$iris_version") { transitive = false }
     compileOnly("maven.modrinth:sodium-extras:neoforge-${minecraft_version}-$sodiumextras_version") { transitive = false }
 
-    jarJar(api("foundry.veil:veil-neoforge-${project.minecraft_version}:${project.veil_version}") {
-        exclude group: "maven.modrinth"
-        exclude group: "me.fallenbreath"
-    })
+    api project(':Veil')
 
     jarJar(runtimeOnly(project(path: ":sable:sable_rapier", configuration: "runtimeElements")))
 
