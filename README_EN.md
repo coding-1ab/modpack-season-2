@@ -94,9 +94,10 @@ When the only change was this path prefix, applying `:/mods/Create` moves the pr
 back to the repository root and restores the original tree hashes.
 
 This repository uses **overlays** for modpack-specific build scripts.
-When a build script has the same relative path under `overlay/mods` and `mods`,
-`:+filters/buildscript` uses the copy from `overlay/mods` at the corresponding path
-under `mods` in the filtered history. Here’s how that looks in your working directory.
+Josh can’t project the same file to two paths in a filtered commit. The
+`:+filters/buildscript` filter therefore excludes `overlay/mods/` from the filtered
+tree and projects its contents only under `mods/`. Where the relative paths match,
+the overlay replaces the mod’s original build script in the filtered history.
 
 | Path in the filtered working directory | Corresponding file in the original repository |
 | --- | --- |
