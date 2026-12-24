@@ -1,5 +1,7 @@
 # Coding Lab Modpack Season 2
 
+[한국어](README.md) · **English**
+
 This is the monorepo for Coding Lab’s official Minecraft 1.21.1 modpack server.
 
 [Installation and setup](#working-on-the-modpack-with-josh) · [Pushing changes](#branches-and-push-destinations) · [Building](#building-the-modpack) · [Individual mods](#working-on-individual-mods) · [Moving commits](#moving-commits-between-local-branches)
