@@ -1,52 +1,85 @@
-use std::fmt::Display;
+use std::env;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
+use std::process::{self, Command};
 
 fn main() {
-    list_overlays().lines().for_each(|path| {
-        generate_diff(path);
-    });
-}
-
-fn generate_diff(path: impl AsRef<Path> + Display) {
-    let as_path = path.as_ref();
-    let mut diff_path = PathBuf::from("./diffs");
-    diff_path.push(as_path.parent().unwrap());
-    fs::create_dir_all(diff_path).unwrap();
-    run_command(
-        "git",
-        &[
-            "--no-pager",
-            "diff",
-            &format!("nofilter:{path}"),
-            &format!("nofilter:overlay/{path}"),
-            "--output",
-            &format!("diffs/{path}.diff"),
-            "--minimal",
-        ],
-    );
-}
-
-fn run_command(base: &str, args: &[&str]) -> String {
-    let mut command = Command::new(base);
-    command.args(args);
-    let joined = {
-        let mut joined = String::new();
-        for arg in args {
-            joined.push_str(arg);
-            joined.push_str(" ");
+    let mut is_local = false;
+    let mut path = None;
+    for arg in env::args().skip(1) {
+        match arg.as_str() {
+            "--local" if !is_local => is_local = true,
+            _ if !arg.starts_with('-') && path.is_none() => path = Some(arg),
+            _ => {
+                eprintln!("Usage: generate_diffs.rs [--local] [path]");
+                process::exit(2);
+            }
         }
-        joined
+    }
+
+    let target = path.as_deref().unwrap_or("mods");
+    let overlays = run_git(&[
+        "ls-tree",
+        "--name-only",
+        "-rz",
+        "nofilter:overlay",
+        "--",
+        target,
+    ]);
+    let mut matched = false;
+    for file in overlays
+        .split_terminator('\0')
+        .filter(|p| p.starts_with("mods/"))
+    {
+        generate_diff(file, is_local);
+        matched = true;
+    }
+    if !matched {
+        eprintln!("No mod overlays found for {target}");
+        process::exit(1);
+    }
+}
+
+fn generate_diff(path: &str, is_local: bool) {
+    let output = format!("diffs/{path}.diff");
+    fs::create_dir_all(Path::new(&output).parent().unwrap()).unwrap();
+    // Some build scripts are introduced by the overlay.
+    let original = if run_git(&["ls-tree", "nofilter", "--", path]).is_empty() {
+        run_git(&["hash-object", "-w", "--stdin"]).trim().to_owned()
+    } else {
+        format!("nofilter:{path}")
+    };
+    let new = if is_local {
+        format!("{path}")
+    } else {
+        format!("nofilter:overlay/{path}")
     };
 
-    println!("+{base} {joined}");
-    let output = command.output().expect("failed to execute process");
-    let output = str::from_utf8(&output.stdout).unwrap().trim().to_string();
-    output
+    let args: &[&str] = if is_local {
+        &[
+            "diff",
+            "--minimal",
+            "--output",
+            &output,
+            &original,
+            "--",
+            &new,
+        ]
+    } else {
+        &["diff", "--minimal", "--output", &output, &original, &new]
+    };
+    run_git(args);
 }
 
-fn list_overlays() -> String {
-    run_command("josh-filter", &[":/overlay/mods:prefix=mods/", "nofilter"]);
-    run_command("git", &["ls-tree", "--name-only", "-r", "FILTERED_HEAD"])
+fn run_git(args: &[&str]) -> String {
+    println!("+git {}", args.join(" "));
+    let output = Command::new("git")
+        .args(args)
+        .output()
+        .expect("failed to run git");
+    if !output.status.success() {
+        eprint!("{}", String::from_utf8_lossy(&output.stderr));
+        process::exit(1);
+    }
+    String::from_utf8(output.stdout).unwrap()
 }

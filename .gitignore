@@ -52,3 +52,4 @@ createdModJars/
 add_remotes
 fetch
 diffs/
+generate_diffs
