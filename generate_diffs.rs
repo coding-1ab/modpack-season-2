@@ -55,20 +55,19 @@ fn generate_diff(path: &str, is_local: bool) {
         format!("nofilter:overlay/{path}")
     };
 
-    let args: &[&str] = if is_local {
-        &[
-            "diff",
-            "--minimal",
-            "--output",
-            &output,
-            &original,
-            "--",
-            &new,
-        ]
-    } else {
-        &["diff", "--minimal", "--output", &output, &original, &new]
-    };
-    run_git(args);
+    let mut args = vec![
+        "diff",
+        "--minimal",
+        "--ignore-cr-at-eol",
+        "--output",
+        &output,
+        &original,
+    ];
+    if is_local {
+        args.push("--");
+    }
+    args.push(&new);
+    run_git(&args);
 }
 
 fn run_git(args: &[&str]) -> String {
