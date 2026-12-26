@@ -83,10 +83,18 @@ configurations {
 }
 
 dependencies {
-    implementation("com.cake.azimuth:azimuth:${azimuth_version}")
+    implementation("com.cake.azimuth:azimuth:${azimuth_version}") {
+        exclude group: 'net.createmod.ponder', module: 'Ponder-NeoForge-1.21.1'
+    }
     implementation("com.cake.struts:struts:${struts_version}")
 
-    implementation project(':Create')
+    compileOnly(project(':Create')) { transitive = false }
+    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
+    localRuntime(project(':Create')) { transitive = false }
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
+    localRuntime("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
+    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+
     if (enable_cc_tweaked.toBoolean()) {
         compileOnly project(':CC-Tweaked')
         localRuntime project(rootProject.ccTweakedForge)
