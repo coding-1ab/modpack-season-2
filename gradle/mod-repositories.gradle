@@ -8,6 +8,7 @@ repositories {
             content { groups.each { includeGroup(it) } }
         }
     }
+    repo("maven.shadowsoffire.dev/releases", "dev.shadowsoffire")
     repo('maven2.bai.lol', 'mcp.mobius.waila', 'lol.bai')
     repo('maven.shedaniel.me', 'me.shedaniel', 'me.shedaniel.cloth', 'dev.architectury')
     repo('maven.k-4u.nl', 'mcjty.theoneprobe')
