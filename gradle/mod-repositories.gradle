@@ -1,6 +1,7 @@
 repositories {
     mavenCentral()
     maven { url = uri('https://maven.blamejared.com'); content { includeGroupByRegex('com[.]blamejared.*'); includeGroupByRegex('org[.]openzen.*') } }
+    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" }
     def repo = { String endpoint, String... groups ->
         maven {
             url = uri("https://$endpoint")
