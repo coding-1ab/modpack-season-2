@@ -134,6 +134,12 @@ neoForge {
     }
 }
 
+if (hasIntegration("sable")) {
+    configurations.consumable("sableClassesElements") {
+        outgoing.artifact(tasks.named("compileSableJava", JavaCompile).flatMap { it.destinationDirectory })
+    }
+}
+
 configurations {
     localImplementation
     compileClasspath.extendsFrom localImplementation
