@@ -1,0 +1,15 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+
+dependencies {
+    optional 'org.sinytra.forgified-fabric-api:fabric-renderer-api-v1:3.4.0+acb05a3919'
+    jarJar(api('gg.moonflower:molang-compiler:3.1.1.19'))
+    jarJar(api('io.github.ocelot:glsl-processor:0.2.3'))
+    compileOnly 'foundry.imguimc:imguimc-neoforge-1.21.1:2.0.0'
+    optional 'net.caffeinemc:sodium-neoforge-mod:0.8.12-alpha.2+mc1.21.1'
+    optional 'maven.modrinth:iris:1.8.12+1.21.1-neoforge'
+}
