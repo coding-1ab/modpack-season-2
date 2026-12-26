@@ -221,6 +221,10 @@ dependencies {
         localRuntime project(':offroad:neoforge')
     }
 
+    if (hasIntegration("sable_apotheosis")) {
+        sable_apotheosisCompileOnly project(path: ':CreateDragonPlus', configuration: 'sableClassesElements')
+    }
+
     if (hasIntegration("touhou_little_maid")) {
         touhou_little_maidLocalImplementation("curse.maven:touhou-little-maid-355044:${tlm_file_id}")
     }
