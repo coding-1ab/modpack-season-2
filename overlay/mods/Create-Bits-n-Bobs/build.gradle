@@ -83,7 +83,7 @@ configurations {
 }
 
 dependencies {
-    implementation("com.cake.azimuth:azimuth:${azimuth_version}") {
+    implementation("com.cake.azimuth:azimuth:${rootProject.azimuth_version}") {
         exclude group: 'net.createmod.ponder', module: 'Ponder-NeoForge-1.21.1'
     }
     implementation("com.cake.struts:struts:${struts_version}") {
