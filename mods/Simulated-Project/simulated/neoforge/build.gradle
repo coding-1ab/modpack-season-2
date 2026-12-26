@@ -1,5 +1,5 @@
 plugins {
-    id 'multiloader-loader'
+    id 'simulated.multiloader-loader'
     id 'net.neoforged.moddev'
 }
 
@@ -51,4 +51,15 @@ neoForge {
 
 sourceSets.main.resources {
     srcDir generatedResources.absolutePath
+}
+
+// Create's radial menu extends Screen, which is absent on dedicated servers.
+def simBlocks = 'dev/simulated_team/simulated/index/SimBlocks.java'
+patchSource('../common/src/main/java', simBlocks) { line ->
+    line.replace('RadialWrenchMenu.registerBlacklistedBlock(',
+            'if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) RadialWrenchMenu.registerBlacklistedBlock(')
+}
+def original = file("../common/src/main/java/$simBlocks")
+compileJava {
+    exclude { it.file == original }
 }

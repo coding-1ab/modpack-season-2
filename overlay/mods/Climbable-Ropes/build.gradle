@@ -71,7 +71,7 @@ dependencies {
     compileOnly project(':Veil:neoforge')
     compileOnly project(':sable:neoforge')
     compileOnly project(':sable-companion')
-    compileOnly project(':simulated')
+    compileOnly project(':simulated:neoforge')
     optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
     compileOnly("dev.kosmx.player-anim:player-animation-lib-forge:${player_anim_version}")
     localRuntime("dev.kosmx.player-anim:player-animation-lib-forge:${player_anim_version}")
@@ -89,9 +89,9 @@ dependencies {
 
     localRuntime project(':sable:neoforge')
     localRuntime project(':Create')
-    localRuntime project(':simulated')
-    localRuntime project(':offroad')
-    localRuntime project(':aeronautics')
+    localRuntime project(':simulated:neoforge')
+    localRuntime project(':offroad:neoforge')
+    localRuntime project(':aeronautics:neoforge')
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

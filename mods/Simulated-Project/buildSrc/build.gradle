@@ -1,3 +1,10 @@
 plugins {
     id 'groovy-gradle-plugin'
 }
+
+// Veil also publishes multiloader-common and multiloader-loader.
+afterEvaluate {
+    gradlePlugin.plugins.each { plugin ->
+        plugin.id = "simulated.${plugin.id}"
+    }
+}

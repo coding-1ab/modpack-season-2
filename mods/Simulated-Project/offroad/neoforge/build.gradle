@@ -1,7 +1,9 @@
 plugins {
-    id 'multiloader-loader'
+    id 'simulated.multiloader-loader'
     id 'net.neoforged.moddev'
 }
+
+evaluationDependsOn(':simulated:neoforge')
 
 def generatedResources = project(":offroad:common").file("src/generated/resources")
 def commonResources = project(":offroad:common").file("src/main/resources")

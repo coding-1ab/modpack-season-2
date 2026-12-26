@@ -155,10 +155,10 @@ dependencies {
 
     // Sable compatibility
     implementation project(':sable:neoforge')
-    implementation(project(':simulated')) {
+    implementation(project(':simulated:neoforge')) {
         transitive = false
     }
-    implementation(project(':aeronautics')) {
+    implementation(project(':aeronautics:neoforge')) {
         transitive = false
     }
     api project(':sable-companion')

@@ -216,9 +216,9 @@ dependencies {
 
     if (hasIntegration("sable")) {
         sableLocalImplementation project(':sable:neoforge')
-        localRuntime project(':simulated')
-        localRuntime project(':aeronautics')
-        localRuntime project(':offroad')
+        localRuntime project(':simulated:neoforge')
+        localRuntime project(':aeronautics:neoforge')
+        localRuntime project(':offroad:neoforge')
     }
 
     if (hasIntegration("touhou_little_maid")) {

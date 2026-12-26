@@ -1,5 +1,6 @@
 pluginManagement {
     includeBuild("build-logic")
+    includeBuild("mods/Simulated-Project/buildSrc") { name = "simulated-build-logic" }
     includeBuild("mods/Veil/buildSrc") { name = "veil-build-logic" }
     includeBuild("mods/CC-Tweaked/build-logic") { name = "cc-build-logic" }
     repositories {
@@ -75,6 +76,9 @@ val modDirectories = mapOf(
 for ((name, directory) in modDirectories) {
     include(":$name")
     project(":$name").projectDir = file("mods/$directory")
+    if (directory.startsWith("Simulated-Project/")) {
+        include(":$name:common", ":$name:neoforge")
+    }
 }
 
 // Upstream CC scripts use absolute project paths and the libs catalog.

@@ -19,13 +19,13 @@ configurations {
 }
 
 dependencies {
-    compileOnly(project(':common')) {
+    compileOnly(project(':Veil:common')) {
         capabilities {
             requireCapability "$group:$mod_id"
         }
     }
-    commonJava project(path: ':common', configuration: 'commonJava')
-    commonResources project(path: ':common', configuration: 'commonResources')
+    commonJava project(path: ':Veil:common', configuration: 'commonJava')
+    commonResources project(path: ':Veil:common', configuration: 'commonResources')
 }
 
 tasks.named('compileJava', JavaCompile) {
@@ -53,7 +53,7 @@ tasks.named('sourcesJar', Jar) {
 publishMods {
     def isFabric = project.name == "fabric"
     def isNeoforge = project.name == "neoforge"
-    def changelogFile = rootProject.file("changelog.md")
+    def changelogFile = project.parent.file("changelog.md")
 
     type = STABLE
 

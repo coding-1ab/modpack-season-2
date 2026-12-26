@@ -198,9 +198,9 @@ dependencies {
 
     if (hasIntegration("sable")) {
         sableLocalImplementation project(':sable:neoforge')
-        sableLocalImplementation project(':simulated')
-        sableLocalImplementation project(':aeronautics')
-        sableLocalImplementation project(':offroad')
+        sableLocalImplementation project(':simulated:neoforge')
+        sableLocalImplementation project(':aeronautics:neoforge')
+        sableLocalImplementation project(':offroad:neoforge')
     }
 
     if (hasIntegration("ars_nouveau")) {

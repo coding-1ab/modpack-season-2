@@ -78,7 +78,7 @@ modrinth {
     changelog =
         "Release notes can be found on the [GitHub repository](https://github.com/cc-tweaked/CC-Tweaked/releases/tag/v$mcVersion-$modVersion)."
 
-    syncBodyFrom = provider { rootProject.file("doc/mod-page.md").readText() }
+    syncBodyFrom = provider { project.file("../../doc/mod-page.md").readText() }
 }
 
 tasks.publish { dependsOn(tasks.modrinth) }

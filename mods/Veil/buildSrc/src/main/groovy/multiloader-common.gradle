@@ -1,6 +1,5 @@
 plugins {
     id 'java-library'
-    id 'maven-publish'
 }
 
 base {
@@ -94,20 +93,17 @@ repositories {
         capability("$group:$mod_id:$version")
         capability("$group:$project.name:$version")
     }
-    publishing.publications.configureEach {
-        suppressPomMetadataWarningsFor(variant)
-    }
 }
 
 sourcesJar {
-    from(rootProject.file('LICENSE')) {
+    from(project.parent.file('LICENSE')) {
         rename { "${it}_${mod_name}" }
     }
 }
 
 jar {
     def licenseName = "LICENSE_${mod_name}"
-    from(rootProject.file('LICENSE')) {
+    from(project.parent.file('LICENSE')) {
         rename { licenseName }
     }
 
@@ -152,18 +148,4 @@ processResources {
         expand expandProps
     }
     inputs.properties(expandProps)
-}
-
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            artifactId = base.archivesName.get()
-            from components.java
-        }
-    }
-    repositories {
-        maven {
-            url = System.getenv('local_maven_url')
-        }
-    }
 }

@@ -76,6 +76,7 @@ dependencies {
     compileOnly "maven.modrinth:backpacks-for-dummies:$project.backpacks_for_dummies_version"
 
     implementation project(':Create')
+    implementation("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
 
     compileOnly("maven.modrinth:protomanlys-weather:${pmweather_version}")
     compileOnly("io.github.mortuusars.exposure:exposure-${minecraft_version}-neoforge:${project.exposure_version}") { transitive = false }

@@ -20,7 +20,7 @@ public class ProjectDefaultsPlugin implements Plugin<Project> {
         java.withJavadocJar();
 
         java.toolchain(spec -> {
-            spec.getLanguageVersion().set(project.getProviders().gradleProperty("java_version").map(JavaLanguageVersion::of));
+            spec.getLanguageVersion().set(JavaLanguageVersion.of(project.property("java_version").toString()));
         });
 
         // ensure everything uses UTF-8 and not some random codepage chosen by Gradle
@@ -33,6 +33,11 @@ public class ProjectDefaultsPlugin implements Plugin<Project> {
     }
 
     private String getProjectVersion(Project project) {
+        // The pack's version and Git tags describe the whole repository.
+        if (project != project.getRootProject()) {
+            return project.getProviders().gradleProperty("ae2_version").get();
+        }
+
         String tag = System.getenv("TAG");
 
         if (tag != null && !tag.isEmpty()) {

@@ -1,5 +1,5 @@
 plugins {
-    id 'multiloader-common'
+    id 'simulated.multiloader-common'
     id 'net.neoforged.moddev'
 }
 
@@ -16,10 +16,12 @@ neoForge {
     }
 }
 
+evaluationDependsOn(':simulated:common')
+
 dependencies {
     api(project(":simulated:common")) {
         capabilities {
-            requireCapability "$group:simulated"
+            requireCapability "${project(':simulated:common').group}:simulated"
         }
     }
 }

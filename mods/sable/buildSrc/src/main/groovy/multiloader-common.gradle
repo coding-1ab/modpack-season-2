@@ -1,8 +1,6 @@
-plugins {
-    id 'java-library'
-    id 'maven-publish'
-    id "checkstyle"
-}
+apply plugin: 'java-library'
+apply plugin: 'maven-publish'
+apply plugin: 'checkstyle'
 
 if (System.getenv("SNAPSHOT") != null) {
     String buildNumber = System.getenv("BUILD_NUMBER")
@@ -114,8 +112,7 @@ dependencies {
     compileOnly "net.caffeinemc:sodium-neoforge-mod:$sodium_version"
     compileOnly "maven.modrinth:iris:$iris_version"
     compileOnly "maven.modrinth:distanthorizons:$distant_horizons_version"
-    compileOnly("cc.tweaked:cc-tweaked-$minecraft_version-forge:$cc_tweaked_version")
-    compileOnly("cc.tweaked:cc-tweaked-$minecraft_version-common:$cc_tweaked_version")
+    compileOnly project(':CC-Tweaked')
     compileOnly("io.github.mortuusars.exposure:exposure-${minecraft_version}-neoforge:${exposure_version}") { transitive = false }
     compileOnly("maven.modrinth:jade:${project.jade_version}+neoforge") { transitive = false }
     compileOnly("maven.modrinth:jade-addons-forge:${project.jade_addons_version}+neoforge") { transitive = false }
@@ -125,13 +122,13 @@ dependencies {
 }
 
 sourcesJar {
-    from(rootProject.file('LICENSE.md')) {
+    from(project.parent.file('LICENSE.md')) {
         rename { "${it}" }
     }
 }
 
 jar {
-    from(rootProject.file('LICENSE.md')) {
+    from(project.parent.file('LICENSE.md')) {
         rename { "${it}" }
     }
 
@@ -159,7 +156,7 @@ String createModVersionRange() {
 
 processResources {
     var expandProps = [
-            'version'                      : rootProject.version, // Make sure snapshots aren't included
+            'version'                      : project.parent.version, // Make sure snapshots aren't included
             'group'                        : project.group, //Else we target the task's group.
             'minecraft_version'            : minecraft_version,
             'minecraft_version_range'      : minecraft_version_range,
@@ -189,7 +186,7 @@ processResources {
 
 
 checkstyleMain {
-    configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+    configFile = project.parent.file('config/checkstyle/checkstyle.xml')
     configProperties = [ 'checkstyle.cache.file': "${buildDir}/checkstyle.cache" ]
     ignoreFailures = true
     showViolations = true

@@ -163,11 +163,11 @@ dependencies {
 
     //Simulated https://maven.ryanhcode.dev/#/releases/dev/ryanhcode
     //https://maven.ryanhcode.dev/#/releases/dev/simulated_team/simulated/simulated-neoforge-1.21.1
-    implementation project(':simulated')
+    implementation project(':simulated:neoforge')
     //https://maven.ryanhcode.dev/#/releases/dev/eriksonn/aeronautics/aeronautics-neoforge-1.21.1
-    implementation project(':aeronautics')
+    implementation project(':aeronautics:neoforge')
     //https://maven.ryanhcode.dev/#/releases/dev/ryanhcode/offroad/offroad-neoforge-1.21.1/1.2.1
-    implementation project(':offroad')
+    implementation project(':offroad:neoforge')
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"

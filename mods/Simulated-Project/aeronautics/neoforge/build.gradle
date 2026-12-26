@@ -1,5 +1,5 @@
 plugins {
-    id 'multiloader-loader'
+    id 'simulated.multiloader-loader'
     id 'net.neoforged.moddev'
 }
 

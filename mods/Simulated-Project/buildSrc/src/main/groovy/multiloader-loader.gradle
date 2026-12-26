@@ -1,5 +1,5 @@
 plugins {
-    id 'multiloader-common'
+    id 'simulated.multiloader-common'
 }
 
 ['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
@@ -30,8 +30,9 @@ dependencies {
     def commonProjectPath = project.path.contains(':') ? ":${project.parent.name}:common" : ':common'
     
     compileOnly(project(commonProjectPath)) {
+        transitive = false
         capabilities {
-            requireCapability "$group:$mod_id"
+            requireCapability "$project.group:$mod_id"
         }
     }
     commonJava project(path: commonProjectPath, configuration: 'commonJava')
@@ -39,36 +40,29 @@ dependencies {
     
     // ---
 
-    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-${project.minecraft_version}:${project.sable_companion_version}")
+    compileOnly project(':sable-companion')
 
-    api("top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}")
+    compileOnly("top.theillusivec4.curios:curios-neoforge:${rootProject.curios_version}+${minecraft_version}")
     compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
     localRuntime("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
 
-    api("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
-    api("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
-    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
+    api project(':Create')
     implementation("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
-    compileOnly("com.tterrag.registrate:Registrate:${registrate_version}")
-
-    implementation("foundry.veil:veil-neoforge-${minecraft_version}:${project.veil_version}") {
-        exclude group: "maven.modrinth"
+    implementation project(':Veil:neoforge')
+    api project(':sable:neoforge')
+    if (mod_id != 'simulated') {
+        api project(':simulated:neoforge')
     }
 
-    api ("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:$sable_version") {
-        exclude group: "foundry.veil"
-        exclude group: "com.tterrag.registrate"
-    }
     // Mod compat
-    compileOnly("cc.tweaked:cc-tweaked-$minecraft_version-core-api:$computercraft_tweaked_version")
-    compileOnly("cc.tweaked:cc-tweaked-$minecraft_version-forge-api:$computercraft_tweaked_version")
-    runtimeOnly("cc.tweaked:cc-tweaked-$minecraft_version-forge:$computercraft_tweaked_version")
+    compileOnly project(':CC-Tweaked')
+    localRuntime project(rootProject.ccTweakedForge)
 
     implementation("maven.modrinth:natures-compass:$minecraft_version-$natures_compass_version-neoforge")
     implementation("maven.modrinth:explorers-compass:$minecraft_version-$explorers_compass_version-neoforge")
-    compileOnly("maven.modrinth:iris:$iris_version")
-    compileOnly("maven.modrinth:sodium:$rootProject.sodium_version")
+    compileOnly("maven.modrinth:iris:$iris_version") { transitive = false }
+    compileOnly("net.caffeinemc:sodium-neoforge-mod:0.8.12-alpha.2+mc1.21.1") { transitive = false }
 }
 
 tasks.named('compileJava', JavaCompile) {

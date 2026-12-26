@@ -141,7 +141,7 @@ dependencies {
     localRuntime("mezz.jei:jei-${jei_minecraft_version}-neoforge:${rootProject.jei_version}")
     // Sable compatibility
     localRuntime project(':sable:neoforge')
-    localRuntime(project(':simulated')) {
+    localRuntime(project(':simulated:neoforge')) {
         transitive = false
     }
     api project(':sable-companion')
