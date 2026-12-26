@@ -1,18 +1,135 @@
 plugins {
     id 'java-library'
     id 'net.neoforged.moddev'
+    id 'idea'
 }
 
-apply from: rootProject.file('gradle/mod.gradle')
+apply from: rootProject.file('gradle/mod-properties.gradle')
+
+version = mod_version
+group = mod_group_id
+
+repositories {
+    maven {
+        name = "RyanHCode"
+        url = "https://maven.ryanhcode.dev/releases"
+    }
+    maven {
+        name = "CreateMod"
+        url = "https://maven.createmod.net"
+    }
+    maven {
+        name = "DevOS"
+        url = "https://mvn.devos.one/snapshots"
+    }
+    maven {
+        name = "BlameJared"
+        url = "https://maven.blamejared.com"
+    }
+    maven {
+        name = "KosmX"
+        url = "https://maven.kosmx.dev/"
+    }
+}
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            gameDirectory = file('run/server')
+            programArgument '--nogui'
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
 
 dependencies {
     compileOnly project(':Create')
-    compileOnly project(':Veil')
+    compileOnly project(':Veil:neoforge')
     compileOnly project(':sable:neoforge')
     compileOnly project(':sable-companion')
     compileOnly project(':simulated')
     optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
-    jarJar(implementation("dev.kosmx.player-anim:player-animation-lib-forge:${modProperties.player_anim_version}"))
-    optional "maven.modrinth:entity-model-features:${modProperties.emf_version}"
-    optional "maven.modrinth:entitytexturefeatures:${modProperties.etf_version}"
+    compileOnly("dev.kosmx.player-anim:player-animation-lib-forge:${player_anim_version}")
+    localRuntime("dev.kosmx.player-anim:player-animation-lib-forge:${player_anim_version}")
+    // Bundle the (MIT-licensed) Player Animator library so end users do not install it separately.
+    // NeoForge deduplicates by version, so a standalone copy in mods/ takes precedence when newer.
+    jarJar("dev.kosmx.player-anim:player-animation-lib-forge") {
+        version {
+            strictly "[2.0.4,)"
+            prefer "${player_anim_version}"
+        }
+    }
+
+    compileOnly("maven.modrinth:entity-model-features:${emf_version}")
+    compileOnly("maven.modrinth:entitytexturefeatures:${etf_version}")
+
+    localRuntime project(':sable:neoforge')
+    localRuntime project(':Create')
+    localRuntime project(':simulated')
+    localRuntime project(':offroad')
+    localRuntime project(':aeronautics')
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            create_mod_version     : create_mod_version,
+            simulated_version_range: simulated_version_range,
+            sable_version_range    : sable_version_range,
+            player_anim_mod_version: player_anim_mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(JavaExec).configureEach {
+    if (name.startsWith('run')) {
+        standardInput = System.in
+    }
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
 }

@@ -1,7 +1,18 @@
 pluginManagement {
     includeBuild("build-logic")
+    includeBuild("mods/Veil/buildSrc") { name = "veil-build-logic" }
+    includeBuild("mods/CC-Tweaked/build-logic") { name = "cc-build-logic" }
     repositories {
+        mavenCentral()
         gradlePluginPortal()
+        maven("https://maven.neoforged.net/releases")
+
+        maven("https://maven.fabricmc.net/") {
+            content { includeGroupByRegex("net[.]fabricmc([.].*)?"); includeGroup("fabric-loom") }
+        }
+        maven("https://maven.squiddev.cc") {
+            content { includeGroup("cc.tweaked.vanilla-extract") }
+        }
         maven { url = uri("https://maven.muon.rip/releases") }
     }
 }
@@ -23,6 +34,13 @@ for (part in listOf("common", "neoforge", "sable_rapier")) {
     project(":sable:$part").projectDir = file("mods/sable/$part")
 }
 
+include(":Veil")
+project(":Veil").projectDir = file("mods/Veil")
+for (part in listOf("common", "neoforge")) {
+    include(":Veil:$part")
+    project(":Veil:$part").projectDir = file("mods/Veil/$part")
+}
+
 val modDirectories = mapOf(
     "AppleSkin" to "AppleSkin",
     "CC-Tweaked" to "CC-Tweaked",
@@ -40,7 +58,6 @@ val modDirectories = mapOf(
     "Neo-Language-Reload" to "Neo-Language-Reload",
     "Quicksand" to "Quicksand",
     "Spice-of-Life-Carrot-Edition" to "Spice-of-Life-Carrot-Edition",
-    "Veil" to "Veil",
     "create-new-age" to "create-new-age",
     "create-propulsion-simulated" to "create-propulsion-simulated",
     "create_connected" to "create_connected",
@@ -53,9 +70,22 @@ val modDirectories = mapOf(
     "simulated" to "Simulated-Project/simulated",
     "offroad" to "Simulated-Project/offroad",
     "aeronautics" to "Simulated-Project/aeronautics",
-    "cc-api" to "CC-Tweaked/projects/common-api",
+
 )
 for ((name, directory) in modDirectories) {
     include(":$name")
     project(":$name").projectDir = file("mods/$directory")
+}
+
+// Upstream CC scripts use absolute project paths and the libs catalog.
+dependencyResolutionManagement.versionCatalogs.create("libs") {
+    from(files("mods/CC-Tweaked/gradle/libs.versions.toml"))
+    version("neoForge", providers.gradleProperty("neo_version").get())
+    version("parchment", providers.gradleProperty("parchment_mappings_version").get())
+    version("parchmentMc", providers.gradleProperty("parchment_minecraft_version").get())
+}
+val ccModules = listOf("core-api", "core", "common-api", "common", "forge-api", "forge", "lints", "standalone")
+for (module in ccModules) {
+    include(":$module")
+    project(":$module").projectDir = file("mods/CC-Tweaked/projects/$module")
 }

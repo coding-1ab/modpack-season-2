@@ -1,1 +1,14 @@
-// The pack builds Veil through :Veil:neoforge.
+plugins {
+    // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
+    id 'net.neoforged.moddev' version '2.0.141' apply false
+    id 'me.modmuss50.mod-publish-plugin' version '1.1.0' apply false
+}
+
+subprojects {
+    ext.modPropertyFiles = ['../gradle.properties']
+    apply from: rootProject.file('gradle/mod-properties.gradle')
+    group = modProperties.group
+    version = modProperties.version
+    description = modProperties.description
+    ext.neoforge_version = rootProject.neo_version
+}

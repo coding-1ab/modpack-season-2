@@ -1,0 +1,48 @@
+// Gradle reads gradle.properties at the build root. Keep each mod's
+// original property names scoped to its own project.
+def props = new Properties()
+def readProperties = { File f ->
+    if (f.isFile()) f.withInputStream { props.load(it) }
+}
+
+def propertyFiles = project.ext.has('modPropertyFiles') ? modPropertyFiles : ['gradle.properties']
+propertyFiles.each { readProperties(file(it)) }
+ext.modProperties = props
+props.each { key, value ->
+    if (!key.startsWith('org.gradle.') && !(key in ['version', 'group', 'description'])) {
+        project.ext.set(key, value)
+    }
+}
+
+// UserDev projects declare NeoForge in their own dependencies block.
+if (!plugins.hasPlugin('net.neoforged.moddev')) return
+
+neoForge {
+    version = rootProject.neo_version
+    parchment {
+        minecraftVersion = rootProject.parchment_minecraft_version
+        mappingsVersion = rootProject.parchment_mappings_version
+    }
+}
+ext.optional = { String notation ->
+    dependencies.compileOnly(notation) { transitive = false }
+}
+dependencies {
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+}
+tasks.withType(ProcessResources).configureEach { exclude '**/.cache/**' }
+
+// Keep compatibility fixes out of imported sources. Only replace the affected
+// file, so IDE navigation and incremental builds still use upstream sources.
+ext.patchSource = { String root, String relative, Closure transform ->
+    def original = file("$root/$relative")
+    def patch = tasks.register('preparePatchedSource', Sync) {
+        from(root) {
+            include relative
+            filter(transform)
+        }
+        into layout.buildDirectory.dir('generated/sources/patched')
+    }
+    sourceSets.main.java.exclude { it.file == original }
+    sourceSets.main.java.srcDir patch
+}

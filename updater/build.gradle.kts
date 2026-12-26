@@ -131,6 +131,7 @@ tasks {
             attributes["Main-Class"] = "dev.codinglabs.updater.Installer"
         }
 
+        archiveClassifier.set("plain")
         finalizedBy(shadowJar)
     }
 

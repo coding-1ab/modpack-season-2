@@ -2,11 +2,12 @@ package dev.codinglabs.gradle
 
 import org.gradle.api.IsolatedAction
 import org.gradle.api.Project
+import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.artifacts.ModuleDependency
 import org.gradle.api.file.ArchiveOperations
 import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.provider.ListProperty
-import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.Delete
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
@@ -40,19 +41,22 @@ class BeforeProjectAction(
                 val clearModJars = project.tasks.register<Delete>("clearModJars") {
                     delete(jarDestination)
                 }
-                project.tasks.register<Copy>("createModJars") {
+                project.tasks.register<Sync>("createModJars") {
+                    group = "distribution"
+                    description = "Collect the modpack's deployable JARs and extra mod list."
                     mustRunAfter(clearModJars)
-
-                    val jarTask = project.tasks.named<Jar>("jar")
-                    dependsOn(jarTask)
-                    project.subprojects.forEach {
-                        val subJarTask = it.tasks.named<Jar>("shadowJar")
-                        dependsOn(subJarTask)
-                        from(subJarTask.get().archiveFile)
-                    }
-
-                    from(project.projectDir.resolve("extra_mods.txt"))
-                    from(jarTask.get().archiveFile)
+                    duplicatesStrategy = DuplicatesStrategy.FAIL
+                    from(project.tasks.named<Jar>("jar"))
+                    from(project.project(":updater").tasks.named<Jar>("shadowJar"))
+                    // Only direct mod dependencies ship separately. Helper projects
+                    // such as core-api and Sable's embedded Rapier stay out of the pack.
+                    project.configurations.getByName("implementation").dependencies
+                        .withType(ProjectDependency::class.java).forEach { dependency ->
+                            val mod = project.project(dependency.path)
+                            val archiveTask = if (mod.plugins.hasPlugin("com.gradleup.shadow")) "shadowJar" else "jar"
+                            from(mod.tasks.named<Jar>(archiveTask))
+                        }
+                    from(project.file("extra_mods.txt"))
                     into(jarDestination)
                 }
             } else {
@@ -61,7 +65,6 @@ class BeforeProjectAction(
 
             mods.get().forEach { mod ->
                 val includeTransitive = mod.includeTransitive
-                val assetSource = mod.assetSource
 
                 mod.modProjects.forEach { modProject ->
                     val notation = modProject.dependencyNotations.first()
@@ -106,40 +109,8 @@ class BeforeProjectAction(
                             duplicatesStrategy = DuplicatesStrategy.WARN
                         }
 
-                        if (isRoot) {
-                            val prepareJar = project.tasks.register<Jar>("${sourceSetName}prepareJar") {
-                                from(unzipped) {
-                                    if (assetSource !is AssetSource.Inline) {
-                                        exclude("assets")
-                                        exclude("assets/*")
-                                        exclude("assets/**")
-                                        archiveClassifier.set("trimmed")
-                                    }
-                                }
-                                duplicatesStrategy = DuplicatesStrategy.WARN
-                                archiveBaseName.set(artifactId)
-
-                                destinationDirectory.set(jarDestination)
-                            }
-
-                            createModJars!!.configure {
-                                dependsOn(prepareJar)
-
-                                doLast {
-                                    when(assetSource) {
-                                        is AssetSource.CurseForge -> {
-                                            val file = jarDestination.resolve("$artifactId.assetSource")
-                                            file.writeText("curseforge ${assetSource.projectId} ${assetSource.fileId}")
-                                        }
-                                        is AssetSource.Modrinth -> {
-                                            val file = jarDestination.resolve("$artifactId.assetSource")
-                                            file.writeText("modrinth ${assetSource.version}")
-                                        }
-                                        is AssetSource.Inline -> {}
-                                    }
-                                }
-                            }
-                        }
+                        // Keep any legacy composite artifacts intact as well.
+                        createModJars?.configure { from(sourceArtifactContainerConfig) }
 
                     }
                 }

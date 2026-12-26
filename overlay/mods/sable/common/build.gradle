@@ -56,7 +56,7 @@ dependencies {
 
     api project(':sable-companion')
 
-    implementation project(':Veil')
+    implementation project(':Veil:neoforge')
     compileOnly("foundry.imguimc:imguimc-common-${project.minecraft_version}:${project.imguimc_version}")
 
     compileOnly("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forgeconfigapiport_version}") {

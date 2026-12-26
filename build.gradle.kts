@@ -6,13 +6,20 @@ plugins {
     id("java-library")
     id("maven-publish")
     id("net.neoforged.moddev") version "2.0.141"
+    id("net.neoforged.gradle.userdev") version "7.1.21" apply false
     id("idea")
+    id("com.diffplug.spotless") version "8.10.0" apply false
 }
 
 val minecraftVersion = project.properties["minecraft_version"]!! as String
 val sodiumVersion = project.properties["sodium_version"]!! as String
 val curiosVersion = project.properties["curios_version"]!! as String
 val moonlightVersion = project.properties["moonlight_version"]!! as String
+
+val jadeVersion = providers.gradleProperty("jade_version").get()
+val jeiVersion = providers.gradleProperty("jei_version").get()
+val wthitVersion = providers.gradleProperty("wthit_version").get()
+val conditionalMixinVersion = providers.gradleProperty("conditional_mixin_version").get()
 
 neoForge {
     // Specify the version of NeoForge to use.
@@ -109,6 +116,17 @@ neoForge {
 // Project dependencies resolve their transitive artifacts in the consuming project.
 allprojects {
     apply(from = rootProject.file("gradle/mod-repositories.gradle"))
+
+    // Some upstream builds request the same mod through different repositories.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            when ("${requested.group}:${requested.name}") {
+                "curse.maven:jade-324717", "maven.modrinth:jade" -> useTarget("maven.modrinth:jade:$jadeVersion")
+                "mezz.jei:jei-$minecraftVersion-neoforge" -> useVersion(jeiVersion)
+                "mcp.mobius.waila:wthit-api", "mcp.mobius.waila:wthit" -> useVersion(wthitVersion)
+            }
+        }
+    }
 }
 
 repositories {
@@ -200,6 +218,12 @@ repositories {
     }
 }
 
+// CC: Tweaked uses absolute project paths internally. This module produces its NeoForge JAR.
+val ccTweakedForge by extra(":forge")
+
+// CC configures its upstream modules before their build scripts run.
+evaluationDependsOn(":CC-Tweaked")
+
 val localRuntime = configurations.maybeCreate("localRuntime")
 configurations {
     localRuntime {
@@ -213,9 +237,10 @@ configurations {
 dependencies {
     testImplementation(kotlin("test"))
     implementation("thedarkcolour:kotlinforforge-neoforge:5.+")
+    jarJar(implementation("me.fallenbreath:conditional-mixin-neoforge:$conditionalMixinVersion")!!)
 
 
-    localRuntime("mezz.jei:jei-$minecraftVersion-neoforge:19.27.0.340")
+    localRuntime("mezz.jei:jei-$minecraftVersion-neoforge:$jeiVersion")
     localRuntime("dev.emi:emi-neoforge:1.1.22+$minecraftVersion")
     localRuntime("com.github.glitchfiend:TerraBlender-neoforge:$minecraftVersion-4.1.0.8")
 
@@ -225,10 +250,14 @@ dependencies {
     localRuntime("curse.maven:spark-361579:6225208")
 
     // Only deployable mods belong on the game classpath.
-    rootProject.childProjects.keys.filterNot { it in setOf("updater", "cc-api", "sable") }.forEach {
+    rootProject.childProjects.values.filter {
+        it.projectDir.parentFile != file("mods/CC-Tweaked/projects") && it.name !in setOf("updater", "CC-Tweaked", "sable", "Veil")
+    }.map { it.name }.forEach {
         implementation(project(":$it"))
     }
+    implementation(project(ccTweakedForge))
     implementation(project(":sable:neoforge"))
+    implementation(project(":Veil:neoforge"))
 
     add("additionalRuntimeClasspath", "org.jetbrains:annotations")
 }

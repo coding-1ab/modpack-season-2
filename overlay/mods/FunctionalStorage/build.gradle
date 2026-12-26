@@ -1,17 +1,120 @@
 plugins {
-    id 'java-library'
     id 'net.neoforged.moddev'
+    id 'maven-publish'
 }
 
-apply from: rootProject.file('gradle/mod.gradle')
+apply from: rootProject.file('gradle/mod-properties.gradle')
+
+final mcVersion = project.neo_version.split('\\.', 3).with {
+    '1.' + it[0] + '.' + it[1]
+}
+version = mcVersion + "-" + mod_version
+group = modGroup
+
+sourceSets {
+    main {
+        resources.srcDir('src/generated/resources')
+    }
+}
+
+repositories {
+    maven {
+        name = "BlameJared maven"
+        url = "https://maven.blamejared.com/"
+    }
+    maven {
+        url = "https://www.cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
+}
+
+base {
+    archivesName = modBaseName
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+
+    validateAccessTransformers = true
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+        data {
+            data()
+            programArguments.addAll '--mod', 'functionalstorage', '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+    }
+
+    mods {
+        functionalstorage {
+            sourceSet sourceSets.main
+        }
+        titanium {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
 
 dependencies {
-    optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
+    compileOnly "mezz.jei:jei-1.21.1-common-api:$jei_version"
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:$jei_version"
+    localRuntime "mezz.jei:jei-1.21.1-neoforge:$jei_version"
     implementation 'com.hrznstudio:titanium:1.21-4.0.34'
-    optional 'curse.maven:jade-324717:5444008'
-    optional 'curse.maven:the-one-probe-245211:5475189'
-    optional 'curse.maven:architectury-api-419699:5786327'
-    optional 'curse.maven:ftb-library-forge-404465:6711324'
-    optional 'curse.maven:ftb-teams-forge-404468:6119437'
-    optional 'curse.maven:ftb-chunks-forge-314906:6504893'
+    compileOnly "curse.maven:jade-324717:5444008"
+    localRuntime "curse.maven:jade-324717:5444008"
+    compileOnly "curse.maven:the-one-probe-245211:5475189"
+    localRuntime project(':ae2')
+
+    compileOnly "curse.maven:architectury-api-419699:5786327"
+    compileOnly "curse.maven:ftb-library-forge-404465:6711324"
+    compileOnly "curse.maven:ftb-teams-forge-404468:6119437"
+    compileOnly "curse.maven:ftb-chunks-forge-314906:6504893"
+
+    localRuntime project(":Create")
+    localRuntime "curse.maven:pipez-443900:5757713"
+}
+
+jar {
+    manifest {
+        attributes(["Specification-Title"     : project.name,
+                    "Specification-Vendor"    : "Buuz135, Rid",
+                    "Specification-Version"   : "1.0",
+                    "Implementation-Title"    : project.name,
+                    "Implementation-Version"  : "${project.version}",
+                    "Implementation-Vendor"   : "Buuz135, Rid",
+                    "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                    "ModSide"                 : "BOTH"
+        ])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.compilerArgs << '-Xmaxerrs' << '500'
+}
+
+publishing {
+  publications {
+    mavenJava(MavenPublication) {
+      from components.java
+    }
+  }
+  repositories {
+    maven {
+      name = 'repo'
+      url = file('repo')
+    }
+  }
 }

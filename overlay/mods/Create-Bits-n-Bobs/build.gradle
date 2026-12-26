@@ -1,22 +1,138 @@
 plugins {
     id 'java-library'
+    id 'idea'
     id 'net.neoforged.moddev'
 }
 
-apply from: rootProject.file('gradle/mod.gradle')
+apply from: rootProject.file('gradle/mod-properties.gradle')
+
+def isSnapshotVersioning = project.hasProperty('snapshot_versioning') && project.property('snapshot_versioning').toString().toBoolean()
+version = isSnapshotVersioning ? "${mod_version}-SNAPSHOT" : mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven { url 'https://maven.neoforged.net/releases' }
+    maven { url 'https://maven.createmod.net' }
+    maven {
+        name = 'azmod-maven'
+        url = "https://maven.azmod.net/releases"
+    }
+
+    maven {
+        name = 'azmod-maven-snapshots'
+        url = "https://maven.azmod.net/snapshots"
+    }
+    // Add your extra repos from broken build
+    maven { url = 'https://maven.squiddev.cc' } // CC: Tweaked
+    maven { url = 'https://mvn.devos.one/snapshots' }
+    maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
+    maven {
+        name = 'BlameJared Maven (CrT / Bookshelf)'
+        url = 'https://maven.blamejared.com'
+    }
+    maven {
+        name = 'Kotlin for Forge'
+        url = 'https://thedarkcolour.github.io/KotlinForForge/'
+    }
+}
+neoForge {
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        data {
+            data()
+            programArguments.addAll '--existing-mod', 'create'
+            programArguments.addAll '--mod', mod_id as String,
+                    '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+
+            systemProperty 'net.minecraft.data.Main.parallel', 'false'
+        }
+    }
+    mods {
+        bits_n_bobs {
+            sourceSet project.sourceSets.main
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
 
 dependencies {
-    compileOnly project(':Create')
-    compileOnly project(':CC-Tweaked')
-    compileOnly project(':Veil')
+    implementation("com.cake.azimuth:azimuth:${azimuth_version}")
+    implementation("com.cake.struts:struts:${struts_version}")
+
+    implementation project(':Create')
+    if (enable_cc_tweaked.toBoolean()) {
+        compileOnly project(':CC-Tweaked')
+        localRuntime project(rootProject.ccTweakedForge)
+    }
+    compileOnly project(':Veil:neoforge')
     compileOnly project(':create_connected')
     compileOnly project(':sable-companion')
     optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
-    implementation('com.cake.azimuth:azimuth:1.4.6') { transitive = false }
-    implementation("com.cake.struts:struts:${modProperties.struts_version}") { transitive = false }
-    optional "maven.modrinth:slice-and-dice:${modProperties.create_slice_and_dice_version}"
-    optional "maven.modrinth:hypertube:${modProperties.create_hypertube_version}"
-    optional "maven.modrinth:create-additional-logistics:${modProperties.createadditionallogistics_version}"
-    optional "maven.modrinth:create-encased:${modProperties.create_encased_version}"
-    optional "maven.modrinth:create-design-n-decor:${modProperties.dndecor_version}"
+    optional "maven.modrinth:slice-and-dice:${create_slice_and_dice_version}"
+    optional "maven.modrinth:hypertube:${create_hypertube_version}"
+    optional "maven.modrinth:create-additional-logistics:${createadditionallogistics_version}"
+    optional "maven.modrinth:create-encased:${create_encased_version}"
+    optional "maven.modrinth:create-design-n-decor:${dndecor_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.withType(ProcessResources).configureEach {
+    def replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : project.version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml', '*.mixins.json']) {
+        expand replaceProperties
+    }
+}
+tasks.register('sourcesJar', Jar) {
+    archiveClassifier = 'sources'
+    from sourceSets.main.allJava
+}
+
+jar {
+    manifest {
+        attributes('FMLModType': 'GAMELIBRARY')
+    }
 }

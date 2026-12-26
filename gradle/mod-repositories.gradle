@@ -1,13 +1,15 @@
 repositories {
     mavenCentral()
     maven { url = uri('https://maven.blamejared.com'); content { includeGroupByRegex('com[.]blamejared.*'); includeGroupByRegex('org[.]openzen.*') } }
-    maven { url = uri('https://maven2.bai.lol'); content { includeGroup('mcp.mobius.waila') } }
     def repo = { String endpoint, String... groups ->
         maven {
             url = uri("https://$endpoint")
             content { groups.each { includeGroup(it) } }
         }
     }
+    repo('maven2.bai.lol', 'mcp.mobius.waila', 'lol.bai')
+    repo('maven.shedaniel.me', 'me.shedaniel', 'me.shedaniel.cloth', 'dev.architectury')
+    repo('maven.k-4u.nl', 'mcjty.theoneprobe')
     repo('api.modrinth.com/maven', 'maven.modrinth')
     repo('cursemaven.com', 'curse.maven')
     repo('maven.blamejared.com', 'mezz.jei','foundry.imguimc','gg.moonflower','io.github.ocelot','com.hrznstudio')

@@ -1,32 +1,106 @@
+// SPDX-FileCopyrightText: 2022 The CC: Tweaked Developers
+//
+// SPDX-License-Identifier: MPL-2.0
+
+import cc.tweaked.gradle.JUnitExt
+import java.util.Properties
+import org.gradle.plugins.ide.idea.model.IdeaModel
+import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.compile.JavaCompile
+import org.jetbrains.gradle.ext.*
+import org.jetbrains.gradle.ext.Application
+
 plugins {
     `java-library`
-    id("net.neoforged.moddev")
+    id("cc-tweaked.base-convention")
 }
 
-apply(from = rootProject.file("gradle/mod.gradle"))
+// The upstream build uses these absolute Gradle paths. Keep the CC modules
+// together without publishing their helper JARs as separate Minecraft mods.
+val ccProperties = Properties()
+file("gradle.properties").inputStream().use { ccProperties.load(it) }
+version = ccProperties.getProperty("version")
+val modules = file("projects")
+configure(rootProject.subprojects.filter { it.projectDir.parentFile == modules }) {
+    version = ccProperties.getProperty("version")
+    extra["isUnstable"] = ccProperties.getProperty("isUnstable")
+}
 
-sourceSets.main {
-    for (part in listOf("core-api", "common-api", "forge-api", "core", "common", "forge")) {
-        for (kind in listOf("main", "client")) {
-            val src = rootProject.file("mods/CC-Tweaked/projects/$part/src/$kind")
-            java.srcDir(src.resolve("java"))
-            resources.srcDir(src.resolve("resources"))
+project(":forge") {
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("com.simibubi.create:create-1.21.1")).using(project(":Create"))
         }
     }
-    resources.srcDir("projects/common/src/generated/resources")
 }
 
-dependencies {
-    compileOnly("org.checkerframework:checker-qual:3.49.1")
-    compileOnly("com.google.auto.service:auto-service-annotations:1.1.1")
-    annotationProcessor("com.google.auto.service:auto-service:1.1.1")
+java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 
-    jarJar(implementation("cc.tweaked:cobalt:0.9.9")!!)
-    jarJar(implementation("com.jcraft:jzlib:1.1.3")!!)
-    implementation("io.netty:netty-handler-proxy:4.1.97.Final")
-    compileOnly(project(":Create"))
-    compileOnly("net.commoble.morered:morered-1.21.1:6.0.0.3") { isTransitive = false }
-    compileOnly("dev.emi:emi-neoforge:1.1.22+1.21.1") { isTransitive = false }
-    compileOnly("maven.modrinth:iris:1.8.12+1.21.1-neoforge") { isTransitive = false }
-    compileOnly("mezz.jei:jei-1.21.1-neoforge:19.27.0.340") { isTransitive = false }
+dependencies {
+    api(project(":forge"))
+    api(project(":core"))
+    api(project(":core-api"))
+    api(project(":common-api"))
+    api(project(":forge-api"))
+    api(project(":common"))
+}
+
+// Register the upstream run configurations on the pack's IDEA project.
+rootProject.pluginManager.apply(IdeaExtPlugin::class.java)
+rootProject.pluginManager.apply("idea")
+val packIdea = rootProject.extensions.getByType<IdeaModel>()
+packIdea.project.settings.runConfigurations {
+    registerFactory(JUnitExt::class.java) { name -> objects.newInstance(JUnitExt::class.java, name) }
+    register<JUnitExt>("Core Tests") {
+        vmParameters = "-ea"
+        moduleName = "${packIdea.project.name}.core.test"
+        packageName = ""
+    }
+
+    register<JUnitExt>("CraftOS Tests") {
+        vmParameters = "-ea"
+        moduleName = "${packIdea.project.name}.core.test"
+        className = "dan200.computercraft.core.ComputerTestDelegate"
+    }
+
+    register<JUnitExt>("CraftOS Tests (Fast)") {
+        vmParameters = "-ea -Dcc.skip_keywords=slow"
+        moduleName = "${packIdea.project.name}.core.test"
+        className = "dan200.computercraft.core.ComputerTestDelegate"
+    }
+
+    register<JUnitExt>("Common Tests") {
+        vmParameters = "-ea"
+        moduleName = "${packIdea.project.name}.common.test"
+        packageName = ""
+    }
+
+    register<JUnitExt>("Forge Tests") {
+        vmParameters = "-ea"
+        moduleName = "${packIdea.project.name}.forge.test"
+        packageName = ""
+    }
+
+    register<Application>("Standalone") {
+        moduleName = "${packIdea.project.name}.standalone.main"
+        mainClass = "cc.tweaked.standalone.Main"
+        programParameters = "--resources=mods/CC-Tweaked/projects/core/src/main/resources --term=80x30 --allow-local-domains"
+    }
+}
+
+
+packIdea.project.settings.compiler.javac {
+    moduleJavacAdditionalOptions = rootProject.subprojects
+        .filter { it.projectDir.parentFile == modules }
+        .flatMap { project ->
+            val sourceSets = project.extensions.findByType(SourceSetContainer::class.java)
+                 ?: return@flatMap emptyList()
+            sourceSets.map { sourceSet ->
+                 val name = "${packIdea.project.name}.${project.name}.${sourceSet.name}"
+                val compile = project.tasks.named(sourceSet.compileJavaTaskName, JavaCompile::class.java).get()
+                name to compile.options.allCompilerArgs.joinToString(" ") {
+                    if (it.contains(" ")) "\"$it\"" else it
+                 }
+            }
+        }.toMap()
 }

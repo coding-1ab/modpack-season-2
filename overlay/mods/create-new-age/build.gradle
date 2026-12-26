@@ -4,10 +4,18 @@ plugins {
 }
 
 ext.modPropertyFiles = ['gradle.properties', 'neoforge/gradle.properties']
-ext.modTokens = { props -> [createVersion: props.createVersion.split('-')[0]] }
+ext.modTokens = { props ->
+    [createVersion: props.createVersion.split('-')[0], version: "${props.modVersion}+mc${props.minecraftVersion}"]
+}
 ext.modTemplates = ['assets/create_new_age/models/block/generator_coil/*.json']
 
 apply from: rootProject.file('gradle/mod.gradle')
+
+group = "org.antarcticgardens.cna"
+version = "$modVersion+neoforge-mc$minecraftVersion"
+base {
+    archivesName = "create-new-age"
+}
 
 // NeoForge equivalent of Create New Age's common access widener.
 def accessResources = rootProject.file('gradle/create-new-age')
@@ -26,13 +34,22 @@ processResources {
 }
 
 dependencies {
-    compileOnly project(':Create')
+    implementation project(':Create')
     compileOnly project(':CC-Tweaked')
     compileOnly project(':createaddition')
     optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
-    jarJar(implementation('org.antarcticgardens.esl:esl-neoforge-1.21.1:1.0.3+neoforge-mc1.21.1'))
+    jarJar(implementation("org.antarcticgardens.esl:esl-neoforge-$minecraftVersion:$eslVersion+neoforge-mc$minecraftVersion"))
     optional 'org.openjdk.nashorn:nashorn-core:15.4'
-    jarJar 'org.jheaps:jheaps:0.14'
-    jarJar 'org.apfloat:apfloat:1.16.0'
+    jarJar(implementation('org.jheaps:jheaps:0.14'))
+    jarJar(implementation('org.apfloat:apfloat:1.16.0'))
     jarJar(implementation('org.jgrapht:jgrapht-core:1.5.3'))
+}
+
+java {
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = "UTF-8"
+    options.release = 21
 }
