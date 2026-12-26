@@ -22,6 +22,7 @@ version = modProperties.version
 group = modProperties.group
 
 subprojects {
+    ext.sodium_version = parent.modProperties.sodium_version
     version = parent.version
     group = parent.group
     description = parent.modProperties.description

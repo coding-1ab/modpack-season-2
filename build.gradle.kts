@@ -251,13 +251,11 @@ dependencies {
 
     // Only deployable mods belong on the game classpath.
     rootProject.childProjects.values.filter {
-        it.projectDir.parentFile != file("mods/CC-Tweaked/projects") && it.name !in setOf("updater", "CC-Tweaked", "sable", "Veil")
-    }.map { it.name }.forEach {
-        implementation(project(":$it"))
+        it.projectDir.parentFile != file("mods/CC-Tweaked/projects") && it.name !in setOf("updater", "CC-Tweaked")
+    }.forEach { mod ->
+        implementation(project((mod.childProjects["neoforge"] ?: mod).path))
     }
     implementation(project(ccTweakedForge))
-    implementation(project(":sable:neoforge"))
-    implementation(project(":Veil:neoforge"))
 
     add("additionalRuntimeClasspath", "org.jetbrains:annotations")
 }

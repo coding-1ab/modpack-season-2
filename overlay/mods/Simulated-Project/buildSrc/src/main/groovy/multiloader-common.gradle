@@ -1,0 +1,106 @@
+plugins {
+    id 'java-library'
+}
+
+ext.modPropertyFiles = ['../../gradle.properties', '../gradle.properties']
+project.apply from: rootProject.file('gradle/mod-properties.gradle')
+group = modProperties.group
+version = mod_version
+description = modProperties.description
+ext.neoforge_version = rootProject.neo_version
+ext.parchment_minecraft = rootProject.parchment_minecraft_version
+ext.parchment_version = rootProject.parchment_mappings_version
+ext.jei_version = rootProject.jei_version
+
+base {
+    archivesName = "${mod_id}-${project.name}-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+    withSourcesJar()
+}
+
+if (project.path.endsWith(":common")) {
+    dependencies {
+        compileOnly "net.neoforged:neoforge:$neoforge_version"
+        compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
+
+        compileOnly project(':sable-companion')
+
+        // fabric and neoforge both bundle mixinextras, so it is safe to use it in common
+        compileOnly group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.4.1'
+        annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
+
+        compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+
+        implementation project(':sable:neoforge')
+        compileOnly project(':Create')
+        implementation project(':Veil:neoforge')
+
+        // Mod compat
+        compileOnly project(':CC-Tweaked')
+        compileOnly("maven.modrinth:natures-compass:$minecraft_version-$natures_compass_version-neoforge")
+        compileOnly("maven.modrinth:explorers-compass:$minecraft_version-$explorers_compass_version-neoforge")
+        compileOnly("net.caffeinemc:sodium-neoforge-mod:0.8.12-alpha.2+mc1.21.1") { transitive = false }
+        compileOnly("maven.modrinth:iris:$iris_version") { transitive = false }
+    }
+}
+
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+    configurations."$variant".outgoing {
+        capability("$group:${base.archivesName.get()}:$version")
+        capability("$group:$mod_id-${project.name}-${minecraft_version}:$version")
+        capability("$group:$mod_id:$version")
+    }
+}
+
+sourcesJar {
+    from(file('../../LICENSE.md'))
+}
+
+jar {
+    from(file('../../LICENSE.md'))
+
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_name,
+                'Specification-Vendor'  : mod_author,
+                'Specification-Version' : project.jar.archiveVersion,
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.jar.archiveVersion,
+                'Implementation-Vendor' : mod_author,
+                'Built-On-Minecraft'    : minecraft_version
+        ])
+    }
+}
+
+processResources {
+    var expandProps = [
+            'version'                      : version,
+            'group'                        : project.group, //Else we target the task's group.
+            'minecraft_version'            : minecraft_version,
+            'minecraft_version_range'      : minecraft_version_range,
+            'fabric_version'               : fabric_version,
+            'fabric_loader_version'        : fabric_loader_version,
+            'mod_name'                     : mod_name,
+            'mod_author'                   : mod_author,
+            'mod_id'                       : mod_id,
+            'license'                      : license,
+            'description'                  : project.description,
+            'neoforge_version'             : neoforge_version,
+            'neoforge_loader_version_range': neoforge_loader_version_range,
+            'sable_mod_version_range'            : sable_mod_version_range,
+            'create_mod_version'           : create_mod_version,
+            'flywheel_mod_version'         : flywheel_mod_version,
+            'jei_version'                  : jei_version,
+            'jei_min_version'              : jei_min_version,
+            'credits'                      : credits,
+            'java_version'                 : java_version
+    ]
+
+    filesMatching(['pack.mcmeta', 'fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', '*.mixins.json']) {
+        expand expandProps
+    }
+    inputs.properties(expandProps)
+}
