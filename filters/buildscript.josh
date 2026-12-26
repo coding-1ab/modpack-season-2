@@ -6,6 +6,7 @@
       ::**/settings.gradle
       ::**/build.gradle.kts
       ::**/settings.gradle.kts
+      ::*/buildSrc
     ]
   ]]
   mods=:[
@@ -14,6 +15,7 @@
       ::**/settings.gradle
       ::**/build.gradle.kts
       ::**/settings.gradle.kts
+      ::*/buildSrc
     ]:exclude[:$.={#}:/overlay/mods]
     :/overlay/mods
   ]
