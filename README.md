@@ -280,6 +280,23 @@ josh-filter :/mods/Create nofilter
 git rebase FILTERED_HEAD
 ```
 
+# 오버레이 파일 작성시 참고 사항
+
+## 원본 파일 내용에서 크게 벗어나지 말아야 하는 이유
+`overlay/mods`에 작성하는 모든 오버레이 파일들은 가능하면 원본 파일과 비슷해야 합니다. 그래야 나중에 리뷰하기 편합니다.
+단순히 버전 숫자만 바꾸거나 종속성 선언문을 바꾸는 것은 비교하기 쉬워서 괜찮지만,
+예를 들어 빌드스크립트가 사용하는 플러그인을 변경한다거나 indent 문자 및 개수를 바꾸는 것은 지양합니다.
+
+## 오버레이 리뷰 방법
+오버레이를 원본 파일과 리뷰하기 편하게 만들기 위해 generate_diffs.rs 스크립트를 만들어 두었습니다. `rustc generate_diffs.rs`를 실행한 이후 아래와 같이 사용할  수 있습니다:
+```sh
+# ./generate_diffs [--local] [path]
+./generate_diffs # diffs 폴더에 커밋된 모든 오버레이 파일 내용과 원본을 비교한 diff 파일을 생성함.
+./generate_diffs ./mods/AppleSkin # ./mods/AppleSkin에 적용된 오버레이와 원본을 비교하고 diff 파일을 생성함. 이때 파일 내용은 위와 똑같이 커밋된 것을 사용함.
+./generate_diffs --local # diffs 폴더에 있는 로컬 파일 내용과 원본을 비교한 diff 파일을 생성함.
+./generate_diffs --local ./mods/Create # ./mods/Create에 적용된 오버레이와 원본 파일을 비교함. 이때 파일 내용은 로컬 파일에서 가져옴.
+```
+
 ## 작업 시 주의사항
 
 ### 새 오버레이가 보이지 않는 경우

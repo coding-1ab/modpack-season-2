@@ -290,6 +290,35 @@ josh-filter :/mods/Create nofilter
 git rebase FILTERED_HEAD
 ```
 
+## Writing and reviewing overlays
+
+### Why keep overlays close to the originals?
+
+We keep each file in `overlay/mods` as close to its upstream counterpart as possible.
+This makes it easier to review the differences later.
+Version bumps and changes to dependency declarations are ok since they are simple and easy to spot, but switching build plugins or changing the indentation style or width introduces so much noise and should be avoided.
+
+### Reviewing overlays
+
+From the repository root, run `rustc generate_diffs.rs` to compile the script.
+It compares overlays with the original files on `nofilter` and writes the results to `diffs/`.
+By default, it reads the committed overlays from `nofilter`.
+Use `--local` to review the files in your working tree, including uncommitted changes.
+
+```sh
+# Review all committed overlays.
+./generate_diffs
+
+# Review only the committed overlays for AppleSkin.
+./generate_diffs ./mods/AppleSkin
+
+# Review all overlays in your working tree.
+./generate_diffs --local
+
+# Review only the local overlays for Create.
+./generate_diffs --local ./mods/Create
+```
+
 ## Pitfalls
 
 ### A new overlay doesn’t appear
