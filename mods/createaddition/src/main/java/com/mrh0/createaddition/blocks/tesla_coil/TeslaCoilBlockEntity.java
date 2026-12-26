@@ -243,8 +243,8 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 			chargeRateIndex = 0;
 			chargeRateSamples = 0;
 		}
-		if(recipeCache.isPresent()) {
-			ChargingRecipe recipe = recipeCache.get().value();
+		if(recipeCache != null) {
+			ChargingRecipe recipe = recipeCache.value();
 			energyRemoved = localEnergy.internalConsumeEnergy(Util.min(CommonConfig.TESLA_COIL_RECIPE_CHARGE_RATE.get(), recipe.getEnergy() - chargeAccumulator, recipe.getMaxChargeRate()));
 			chargeRateHistory[chargeRateIndex] = energyRemoved;
 			chargeRateIndex = (chargeRateIndex + 1) % 20;
@@ -279,8 +279,8 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 		/*
 		CALang.builder().add(Component.translatable(CreateAddition.MODID + ".tooltip.energy.consumption").withStyle(ChatFormatting.GRAY)).forGoggles(tooltip);
 		CALang.builder().add(Component.literal(" " + Util.format(energyRemoved) + "⚡/t ").withStyle(ChatFormatting.AQUA)).forGoggles(tooltip);
-		if (recipeCache.isPresent()) {
-			ChargingRecipe recipe = recipeCache.get().value();
+		if (recipeCache != null) {
+			ChargingRecipe recipe = recipeCache.value();
 			CALang.builder().add(Component.translatable(CreateAddition.MODID + ".tooltip.energy.consumption").withStyle(ChatFormatting.GRAY)).forGoggles(tooltip);
 			CALang.builder().add(Component.literal(" " + Util.format(chargeAccumulator) + " / " + Util.format(recipe.getEnergy()) + "⚡").withStyle(ChatFormatting.AQUA)).forGoggles(tooltip);
 		}
@@ -297,8 +297,8 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 	@Override
 	public void onObserved(ServerPlayer player, ObservePacketPayload pkt) {
 		int timeRemaining = 0;
-		if(recipeCache.isPresent() && chargeRateSamples > 0) {
-			ChargingRecipe recipe = recipeCache.get().value();
+		if(recipeCache != null && chargeRateSamples > 0) {
+			ChargingRecipe recipe = recipeCache.value();
 			int totalRate = 0;
 			for (int rate : chargeRateHistory) totalRate += rate;
 			int avgChargeRate = totalRate / chargeRateSamples;

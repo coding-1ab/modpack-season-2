@@ -120,7 +120,7 @@ public class DashboardBlockEntity extends SmartBlockEntity {
     }
 
     @ClientOnly
-    private boolean displayStatus() {
+    boolean displayStatus() {
         BlockPos seatPos = getSeatPos();
         if (seatPos == null)
             return false;
@@ -154,17 +154,7 @@ public class DashboardBlockEntity extends SmartBlockEntity {
         super.lazyTick();
 
         if (getLevel().isClientSide()) {
-            boolean success = displayStatus();
-            if (!success && wasDisplaying) {
-                Player player = ClientPlayerAccess.getPlayer();
-                if (player != null) {
-                    if (!getBlockState().getValue(DashboardBlock.OPEN))
-                        displayOpenStatus(player, false); // avoid flickering on wrench by displaying the open status instead of empty
-                    else
-                        player.displayClientMessage(Component.empty(), true);
-                }
-            }
-            wasDisplaying = success;
+            DashboardClientLogic.tryDisplay(this);
         }
     }
 
