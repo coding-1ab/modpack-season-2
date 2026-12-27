@@ -7,10 +7,8 @@ package cc.tweaked.standalone;
 
 import dan200.computercraft.api.lua.ILuaAPI;
 import dan200.computercraft.core.ComputerContext;
-import dan200.computercraft.core.CoreConfig;
 import dan200.computercraft.core.apis.IAPIEnvironment;
-import dan200.computercraft.core.apis.http.options.Action;
-import dan200.computercraft.core.apis.http.options.AddressRule;
+import dan200.computercraft.core.apis.http.NettyHttp;
 import dan200.computercraft.core.computer.Computer;
 import dan200.computercraft.core.filesystem.FileMount;
 import dan200.computercraft.core.filesystem.FileSystemException;
@@ -39,7 +37,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.OptionalInt;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
@@ -57,9 +54,12 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  * The rendering code largely follows that of monitors: we store the terminal data in a TBO, performing the bulk of the
  * rendering logic within the fragment shader ({@code terminal.fsh}).
  */
-public class Main {
+public final class Main {
     private static final Logger LOG = LoggerFactory.getLogger(Main.class);
     private static final boolean DEBUG = Checks.DEBUG;
+
+    private Main() {
+    }
 
     private static Path parsePath(String path) throws ParseException {
         try {
@@ -77,7 +77,9 @@ public class Main {
             var matcher = TermSize.PATTERN.matcher(value);
             if (!matcher.matches()) throw new ParseException("'" + value + "' is not a valid terminal size.");
 
-            return new TermSize(Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)));
+            var width = Integer.parseInt(Objects.requireNonNull(matcher.group(1)));
+            var height = Integer.parseInt(Objects.requireNonNull(matcher.group(2)));
+            return new TermSize(width, height);
         }
     }
 
@@ -88,7 +90,9 @@ public class Main {
             var matcher = MountPaths.PATTERN.matcher(value);
             if (!matcher.matches()) throw new ParseException("'" + value + "' is not a mount spec.");
 
-            return new MountPaths(parsePath(matcher.group(1)), matcher.group(2));
+            var src = parsePath(Objects.requireNonNull(matcher.group(1)));
+            var dest = Objects.requireNonNull(matcher.group(2));
+            return new MountPaths(src, dest);
         }
     }
 
@@ -167,11 +171,10 @@ public class Main {
             return;
         }
 
-        if (allowLocalDomains) {
-            CoreConfig.httpRules = List.of(AddressRule.parse("*", OptionalInt.empty(), Action.ALLOW.toPartial()));
-        }
-
-        var context = ComputerContext.builder(new StandaloneGlobalEnvironment(resourcesDirectory)).build();
+        var context = ComputerContext
+            .builder(new StandaloneGlobalEnvironment(resourcesDirectory))
+            .http(new NettyHttp(allowLocalDomains ? NettyHttp.LOCAL_NETWORK_CONFIG : NettyHttp.DEFAULT_CONFIG))
+            .build();
         try (var gl = new GLObjects()) {
             var isDirty = new AtomicBoolean(true);
             var computer = new Computer(

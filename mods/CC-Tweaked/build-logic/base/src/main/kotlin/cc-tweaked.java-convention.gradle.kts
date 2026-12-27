@@ -2,9 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import cc.tweaked.gradle.CCTweakedExtension
-import cc.tweaked.gradle.CCTweakedJavaVersions
-import cc.tweaked.gradle.JUnitExt
+import cc.tweaked.gradle.*
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
 import org.gradle.plugins.ide.idea.model.IdeaModel
@@ -54,6 +52,11 @@ dependencies {
 project.plugins.withType(KotlinBasePlugin::class.java) {
     val kotlin = project.extensions.getByType<KotlinJvmProjectExtension>()
     kotlin.compilerOptions.jvmTarget = CCTweakedJavaVersions.KOTLIN_TARGET
+
+    // Disable the Kotlin sources task. This overwrites the file that the main sourcesJar produces, but with the wrong
+    // contents.
+    // See https://youtrack.jetbrains.com/issue/KT-54207/Kotlin-has-two-sources-tasks-kotlinSourcesJar-and-sourcesJar-that-archives-sources-to-the-same-artifact
+    tasks.named("kotlinSourcesJar") { enabled = false }
 }
 
 // Configure JavaCompile tasks with our default settings.
@@ -75,7 +78,10 @@ tasks.withType(JavaCompile::class.java).configureEach {
 
     options.errorprone {
         check("MissingOverride", CheckSeverity.ERROR)
+        check("AddNullMarkedToPackageInfo", CheckSeverity.ERROR)
+        check("SystemOut", CheckSeverity.WARN)
         check("InvalidBlockTag", CheckSeverity.OFF) // Broken by @cc.xyz
+        check("InvalidSnippet", CheckSeverity.OFF) // Not present on Java 17. Can be removed on later versions.
         check("InlineMeSuggester", CheckSeverity.OFF) // Minecraft uses @Deprecated liberally
         // Too many false positives right now. Maybe we need an indirection for it later on.
         check("AssignmentExpression", CheckSeverity.OFF) // I'm a bad person.
@@ -88,8 +94,15 @@ tasks.withType(JavaCompile::class.java).configureEach {
         check("ThreadPriorityCheck", CheckSeverity.OFF)
         check("FutureReturnValueIgnored", CheckSeverity.OFF) // Too many false positives with Netty
         option("UnusedMethod:ExemptingMethodAnnotations", "dan200.computercraft.api.lua.LuaFunction")
+        check("ConstantField", CheckSeverity.WARN)
+        check("EqualsMissingNullable", CheckSeverity.WARN)
+        check("FieldCanBeFinal", CheckSeverity.WARN)
+        check("FieldCanBeLocal", CheckSeverity.WARN)
+        check("FieldCanBeStatic", CheckSeverity.WARN)
+        check("PrivateConstructorForUtilityClass", CheckSeverity.WARN)
 
         check("NullAway", CheckSeverity.ERROR)
+        check("JSpecifyUnrecognizedAnnotationLocation", CheckSeverity.ERROR)
         option(
             "NullAway:AnnotatedPackages",
             listOf("dan200.computercraft", "cc.tweaked", "net.fabricmc.fabric.api").joinToString(","),
@@ -98,6 +111,8 @@ tasks.withType(JavaCompile::class.java).configureEach {
         option("NullAway:CastToNonNullMethod", "dan200.computercraft.core.util.Nullability.assertNonNull")
         option("NullAway:CheckOptionalEmptiness")
         option("NullAway:AcknowledgeRestrictiveAnnotations")
+        option("NullAway:JSpecifyMode")
+        option("NullAway:JSpecifyExperimental")
 
         excludedPaths.set(".*/jmh_generated/.*")
     }
@@ -106,6 +121,28 @@ tasks.withType(JavaCompile::class.java).configureEach {
 tasks.compileTestJava {
     options.errorprone {
         check("NullAway", CheckSeverity.OFF)
+    }
+}
+
+sourceSets.configureEach {
+    val sourceSetName = name
+
+    val dependencySources =
+        configurations.named(compileClasspathConfigurationName)
+            .map { ExternalProjectArtifacts.sources(it) }
+
+    if (path.endsWith("-api")) {
+        // Currently we configure our API modules to have explicitly defined package-info.java files.
+        val taskName = getTaskName("ensure", "PackageInfo")
+        val task = tasks.register<EnsurePackageInfo>(taskName) {
+            group = LifecycleBasePlugin.VERIFICATION_GROUP
+            description = "Ensure package-info.java files exist for $sourceSetName"
+
+            sources.from(java.sourceDirectories)
+            additionalSources.from(dependencySources)
+            additionalSources.from(cct.embeddedProjectSources)
+        }
+        tasks.named(compileJavaTaskName) { dependsOn(task) }
     }
 }
 
@@ -147,6 +184,14 @@ tasks.test {
     useJUnitPlatform()
     testLogging {
         events("skipped", "failed")
+    }
+
+    // Enable open test reporting
+    jvmArgumentProviders.add {
+        listOf(
+            "-Djunit.platform.reporting.open.xml.enabled=true",
+            "-Djunit.platform.reporting.output.dir=${reports.junitXml.outputLocation.getAbsolutePath()}",
+        )
     }
 }
 

@@ -19,11 +19,14 @@ import dan200.computercraft.core.lua.CobaltLuaMachine;
 import dan200.computercraft.core.lua.MachineEnvironment;
 import dan200.computercraft.core.lua.MachineException;
 import dan200.computercraft.core.terminal.Terminal;
+import dan200.computercraft.core.util.ThreadUtils;
 import dan200.computercraft.test.core.computer.BasicEnvironment;
 import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.opentest4j.AssertionFailedError;
 import org.opentest4j.TestAbortedException;
 import org.slf4j.Logger;
@@ -39,6 +42,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.channels.Channels;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -62,6 +66,7 @@ import java.util.stream.Stream;
  * <p>
  * Once all tests are done, we invoke {@code cct_test.finish} in order to mark everything as complete.
  */
+@Execution(ExecutionMode.SAME_THREAD)
 public class ComputerTestDelegate {
     private static final Path REPORT_PATH = TestFiles.get("luacov.report.out");
 
@@ -77,7 +82,7 @@ public class ComputerTestDelegate {
 
     private static final Pattern KEYWORD = Pattern.compile(":([a-z_]+)");
 
-    private final ReentrantLock lock = new ReentrantLock();
+    private final ReentrantLock lock = ThreadUtils.newReentrantLock("ComputerTestDelegate.lock");
     private ComputerContext context;
     private Computer computer;
 
@@ -144,10 +149,11 @@ public class ComputerTestDelegate {
             }
         } finally {
             // Show a dump of computer output
-            System.out.println(dump());
+            LOG.info("Computer finished:\n{}", dump());
 
             // And shutdown
             computer.shutdown();
+            context.ensureClosed(1, TimeUnit.SECONDS);
         }
 
         if (!coverage.isEmpty()) {
@@ -182,27 +188,47 @@ public class ComputerTestDelegate {
 
     private static class DynamicNodeBuilder {
         private final String name;
-        private final URI uri;
+        private final @Nullable URI uri;
         private final Map<String, DynamicNodeBuilder> children;
         private final Executable executor;
 
-        DynamicNodeBuilder(String name, String path) {
+        DynamicNodeBuilder(String name, @Nullable String path) {
             this.name = name;
             this.uri = getUri(path);
             this.children = new HashMap<>();
             this.executor = null;
         }
 
-        DynamicNodeBuilder(String name, String path, Executable executor) {
+        DynamicNodeBuilder(String name, @Nullable String path, Executable executor) {
             this.name = name;
             this.uri = getUri(path);
             this.children = Map.of();
             this.executor = executor;
         }
 
-        private static URI getUri(String path) {
-            // Unfortunately ?line=xxx doesn't appear to work with IntelliJ, so don't worry about getting it working.
-            return path == null ? null : new File("src/test/resources" + path.substring(0, path.indexOf(':'))).toURI();
+        /**
+         * Decode our Lua location ({@code @path:line:col} into a {@code UriSource}-compatible URI.
+         *
+         * @param path The path to parse.
+         * @return The URI, or {@code null} if not present.
+         */
+        private static @Nullable URI getUri(@Nullable String path) {
+            if (path == null || !path.startsWith("@")) return null;
+
+            var parts = Splitter.on(':').splitToList(path);
+            if (parts.size() != 3) {
+                LOG.warn("Invalid path '{}'", path);
+                return null;
+            }
+
+            var uri = new File("src/test/resources" + parts.get(0).substring(1)).toURI();
+            try {
+                return new URI(
+                    uri.getScheme(), uri.getAuthority(), uri.getPath(), "line=" + parts.get(1) + "&column=" + parts.get(2), null
+                );
+            } catch (URISyntaxException e) {
+                throw new IllegalStateException("Invalid URI", e);
+            }
         }
 
         DynamicNodeBuilder get(String name) {
@@ -361,7 +387,7 @@ public class ComputerTestDelegate {
                         currentTest = name;
 
                         // Tell the computer to run it
-                        LOG.info("Starting '{}'", formatName(name));
+                        LOG.debug("Starting '{}'", formatName(name));
                         computer.queueEvent("cct_test_run", new Object[]{ name });
 
                         var remaining = TIMEOUT;
@@ -373,7 +399,7 @@ public class ComputerTestDelegate {
                             remaining -= TICK_TIME;
                         }
 
-                        LOG.info("Finished '{}'", formatName(name));
+                        LOG.debug("Finished '{}'", formatName(name));
 
                         if (remaining <= 0) {
                             throw new IllegalStateException("Timed out waiting for test");
@@ -423,7 +449,7 @@ public class ComputerTestDelegate {
                 throw new RuntimeException(e);
             }
             try {
-                LOG.info("'{}' finished with {}", formatName(name), status);
+                LOG.debug("'{}' finished with {}", formatName(name), status);
 
                 // Skip if a test mismatch
                 if (!name.equals(currentTest)) {

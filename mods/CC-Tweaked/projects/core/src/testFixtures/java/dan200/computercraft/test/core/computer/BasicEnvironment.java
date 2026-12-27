@@ -13,6 +13,8 @@ import dan200.computercraft.core.filesystem.FileMount;
 import dan200.computercraft.core.filesystem.JarMount;
 import dan200.computercraft.core.filesystem.MemoryMount;
 import dan200.computercraft.core.metrics.MetricsObserver;
+import dan200.computercraft.core.util.Nullability;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -68,13 +70,13 @@ public class BasicEnvironment implements ComputerEnvironment, GlobalEnvironment 
     }
 
     @Override
-    public Mount createResourceMount(String domain, String subPath) {
-        return createMount(ComputerContext.class, "data/" + domain + "/" + subPath, "main");
+    public Mount getRomMount() {
+        return createMount(ComputerContext.class, "data/computercraft/lua/rom", "main");
     }
 
     @Override
-    public InputStream createResourceFile(String domain, String subPath) {
-        return ComputerContext.class.getClassLoader().getResourceAsStream("data/" + domain + "/" + subPath);
+    public @Nullable InputStream getLuaBios() {
+        return Nullability.assertNonNull(ComputerContext.class.getClassLoader()).getResourceAsStream("data/computercraft/lua/bios.lua");
     }
 
     public static Mount createMount(Class<?> klass, String path, String fallback) {
@@ -103,7 +105,13 @@ public class BasicEnvironment implements ComputerEnvironment, GlobalEnvironment 
     }
 
     private static File getContainingFile(Class<?> klass) {
-        var path = klass.getProtectionDomain().getCodeSource().getLocation().getPath();
+        var source = klass.getProtectionDomain().getCodeSource();
+        if (source == null) throw new IllegalStateException("Cannot find owning Jar");
+
+        var location = source.getLocation();
+        if (location == null) throw new IllegalStateException("Cannot find owning Jar");
+
+        var path = location.getPath();
         var bangIndex = path.indexOf("!");
 
         // Plain old file, so step up from dan200.computercraft.

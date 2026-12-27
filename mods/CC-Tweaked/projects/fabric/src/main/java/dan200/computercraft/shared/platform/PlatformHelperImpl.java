@@ -29,8 +29,10 @@ import net.fabricmc.fabric.api.registry.FuelRegistry;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.core.BlockPos;
@@ -127,18 +129,56 @@ public class PlatformHelperImpl implements PlatformHelper {
     }
 
     @Override
-    public ContainerTransfer.Slotted wrapContainer(Container container) {
-        return FabricContainerTransfer.of(InventoryStorage.of(container, null));
+    public ItemContainer wrapContainer(Container container) {
+        return new FabricItemContainer(InventoryStorage.of(container, null));
     }
 
     @Override
-    @SuppressWarnings("UnstableApiUsage")
-    public @Nullable ContainerTransfer getContainer(ServerLevel level, BlockPos pos, Direction side) {
+    public ItemContainer wrapContainerRotated(Container container, int offset) {
+        return FabricItemContainer.rotated(InventoryStorage.of(container, null), offset);
+    }
+
+    @Override
+    public @Nullable ItemContainer getContainer(ServerLevel level, BlockPos pos, Direction side) {
         var storage = ItemStorage.SIDED.find(level, pos, side);
-        if (storage != null) return FabricContainerTransfer.of(storage);
+        if (storage != null) return new FabricItemContainer(storage);
 
         var entity = InventoryUtil.getEntityContainer(level, pos, side);
-        return entity == null ? null : FabricContainerTransfer.of(InventoryStorage.of(entity, side));
+        return entity == null ? null : new FabricItemContainer(InventoryStorage.of(entity, side));
+    }
+
+    @Override
+    public @Nullable ItemContainer getContainer(ItemReference item) {
+        var stackStorage = new ItemReferenceStorage(item);
+        var storage = ItemStorage.ITEM.find(stackStorage.stack, ContainerItemContext.ofSingleSlot(stackStorage));
+        return storage != null ? new FabricItemContainer(storage) : null;
+    }
+
+    private static final class ItemReferenceStorage extends SingleStackStorage {
+        private final ItemReference reference;
+        private ItemStack stack;
+
+        private ItemReferenceStorage(ItemReference reference) {
+            this.reference = reference;
+            this.stack = reference.get();
+        }
+
+        @Override
+        protected ItemStack getStack() {
+            return stack;
+        }
+
+        @Override
+        protected void setStack(ItemStack stack) {
+            this.stack = stack;
+        }
+
+        @Override
+        protected void onFinalCommit() {
+            // The current stack may be temporarily set to invalid values (e.g. the empty stack when swapping the item).
+            // We only update the reference after a final commit.
+            reference.set(stack);
+        }
     }
 
     @Override
@@ -153,7 +193,8 @@ public class PlatformHelperImpl implements PlatformHelper {
             Ingredient.of(ConventionalItemTags.IRON_INGOTS),
             Ingredient.of(ConventionalItemTags.DYES),
             Ingredient.of(ConventionalItemTags.ENDER_PEARLS),
-            Ingredient.of(ConventionalItemTags.WOODEN_CHESTS)
+            Ingredient.of(ConventionalItemTags.WOODEN_CHESTS),
+            Ingredient.of(ConventionalItemTags.SHULKER_BOXES)
         );
     }
 
@@ -232,7 +273,6 @@ public class PlatformHelperImpl implements PlatformHelper {
     }
 
     @Override
-    @SuppressWarnings("NullAway") // NullAway doesn't like the null here.
     public @Nullable IMedia getMedia(ItemStack stack) {
         return MediaLookup.get().find(stack, null);
     }

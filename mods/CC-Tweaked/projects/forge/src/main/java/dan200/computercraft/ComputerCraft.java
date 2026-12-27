@@ -21,6 +21,7 @@ import dan200.computercraft.shared.ModRegistry;
 import dan200.computercraft.shared.config.ConfigSpec;
 import dan200.computercraft.shared.details.FluidData;
 import dan200.computercraft.shared.integration.CreateIntegration;
+import dan200.computercraft.shared.integration.CuriosIntegration;
 import dan200.computercraft.shared.integration.MoreRedIntegration;
 import dan200.computercraft.shared.network.NetworkMessage;
 import dan200.computercraft.shared.network.NetworkMessages;
@@ -32,10 +33,16 @@ import dan200.computercraft.shared.peripheral.generic.methods.InventoryMethods;
 import dan200.computercraft.shared.platform.ForgeConfigFile;
 import dan200.computercraft.shared.recipe.function.RecipeFunction;
 import dan200.computercraft.shared.turtle.TurtleOverlay;
+import dan200.computercraft.shared.turtle.upgrades.TurtleStorage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -53,6 +60,7 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
@@ -68,7 +76,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 @Mod(ComputerCraftAPI.MOD_ID)
-@EventBusSubscriber(modid = ComputerCraftAPI.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = ComputerCraftAPI.MOD_ID)
 public final class ComputerCraft {
     private static @Nullable IEventBus eventBus;
 
@@ -122,6 +130,7 @@ public final class ComputerCraft {
         ForgeDetailRegistries.FLUID_STACK.addProvider(FluidData::fill);
 
         if (ModList.get().isLoaded(CreateIntegration.ID)) event.enqueueWork(CreateIntegration::setup);
+        if (ModList.get().isLoaded(CuriosIntegration.ID)) event.enqueueWork(CuriosIntegration::setup);
     }
 
     @SubscribeEvent
@@ -207,23 +216,36 @@ public final class ComputerCraft {
     private static void syncConfig(ModConfig config) {
         if (!config.getModId().equals(ComputerCraftAPI.MOD_ID)) return;
 
-        Path path;
-        try {
-            path = config.getFullPath();
-        } catch (IllegalStateException ignored) {
-            path = null; // getFullPath throws if loading a non-valid file.
-        }
-
         if (config.getType() == ModConfig.Type.SERVER && ((ForgeConfigFile) ConfigSpec.serverSpec).spec().isLoaded()) {
+            Path path;
+            try {
+                path = config.getFullPath();
+            } catch (IllegalStateException ignored) {
+                return; // getFullPath throws if loading a non-valid file.
+            }
+
             ConfigSpec.syncServer(path);
         } else if (config.getType() == ModConfig.Type.CLIENT) {
-            ConfigSpec.syncClient(path);
+            ConfigSpec.syncClient();
         }
     }
 
     @SubscribeEvent
     public static void onCreativeTab(BuildCreativeModeTabContentsEvent event) {
         CommonHooks.onBuildCreativeTab(event.getTabKey(), event.getParameters(), event);
+    }
+
+
+    @SubscribeEvent
+    public static void onAddPacks(AddPackFindersEvent event) {
+        event.addPackFinders(
+            ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, "resourcepacks/" + TurtleStorage.DATA_PACK_NAME),
+            PackType.SERVER_DATA,
+            Component.translatable(TurtleStorage.DATA_PACK_TRANSLATION),
+            PackSource.FEATURE,
+            false,
+            Pack.Position.BOTTOM
+        );
     }
 
     /**

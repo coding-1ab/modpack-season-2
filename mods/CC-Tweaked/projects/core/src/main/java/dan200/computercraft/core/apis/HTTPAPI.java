@@ -6,10 +6,10 @@ package dan200.computercraft.core.apis;
 
 import dan200.computercraft.api.lua.*;
 import dan200.computercraft.core.CoreConfig;
-import dan200.computercraft.core.apis.http.*;
+import dan200.computercraft.core.apis.http.HTTPRequestException;
+import dan200.computercraft.core.apis.http.HttpHandler;
+import dan200.computercraft.core.apis.http.HttpUri;
 import dan200.computercraft.core.apis.http.request.HttpRequest;
-import dan200.computercraft.core.apis.http.websocket.Websocket;
-import dan200.computercraft.core.apis.http.websocket.WebsocketClient;
 import io.netty.handler.codec.http.DefaultHttpHeaders;
 import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpHeaders;
@@ -33,13 +33,11 @@ public class HTTPAPI implements ILuaAPI {
     private static final double MAX_TIMEOUT = 60;
 
     private final IAPIEnvironment apiEnvironment;
+    private final HttpHandler handler;
 
-    private final ResourceGroup<CheckUrl> checkUrls = new ResourceGroup<>(() -> ResourceGroup.DEFAULT_LIMIT);
-    private final ResourceGroup<HttpRequest> requests = new ResourceQueue<>(() -> CoreConfig.httpMaxRequests);
-    private final ResourceGroup<Websocket> websockets = new ResourceGroup<>(() -> CoreConfig.httpMaxWebsockets);
-
-    public HTTPAPI(IAPIEnvironment environment) {
+    public HTTPAPI(IAPIEnvironment environment, HttpHandler handler) {
         apiEnvironment = environment;
+        this.handler = handler;
     }
 
     @Override
@@ -49,23 +47,12 @@ public class HTTPAPI implements ILuaAPI {
 
     @Override
     public void startup() {
-        checkUrls.startup();
-        requests.startup();
-        websockets.startup();
+        handler.startup();
     }
 
     @Override
     public void shutdown() {
-        checkUrls.shutdown();
-        requests.shutdown();
-        websockets.shutdown();
-    }
-
-    @Override
-    public void update() {
-        // It's rather ugly to run this here, but we need to clean up
-        // resources as often as possible to reduce blocking.
-        Resource.cleanup();
+        handler.shutdown();
     }
 
     @LuaFunction
@@ -106,33 +93,35 @@ public class HTTPAPI implements ILuaAPI {
             httpMethod = getMethod(requestMethod.toUpperCase(Locale.ROOT));
         }
 
+        HttpUri uri;
         try {
-            var uri = HttpRequest.checkUri(address);
-            var request = new HttpRequest(requests, apiEnvironment, address, postBody, headers, binary, redirect, timeout);
-
-            // Make the request
-            if (!request.queue(r -> r.request(uri, httpMethod))) {
-                throw new LuaException("Too many ongoing HTTP requests");
-            }
-
-            return new Object[]{ true };
+            uri = HttpRequest.checkUri(address);
         } catch (HTTPRequestException e) {
             return new Object[]{ false, e.getMessage() };
         }
+
+        // Make the request
+        if (!handler.queueRequest(address, uri, httpMethod, postBody, headers, binary, redirect, timeout)) {
+            throw new LuaException("Too many ongoing HTTP requests");
+        }
+
+        return new Object[]{ true };
     }
 
     @LuaFunction
     public final Object[] checkURL(String address) throws LuaException {
+        HttpUri uri;
         try {
-            var uri = HttpRequest.checkUri(address);
-            if (!new CheckUrl(checkUrls, apiEnvironment, address, uri).queue(CheckUrl::run)) {
-                throw new LuaException("Too many ongoing checkUrl calls");
-            }
-
-            return new Object[]{ true };
+            uri = HttpRequest.checkUri(address);
         } catch (HTTPRequestException e) {
             return new Object[]{ false, e.getMessage() };
         }
+
+        if (!handler.queueCheckUrl(address, uri)) {
+            throw new LuaException("Too many ongoing checkUrl calls");
+        }
+
+        return new Object[]{ true };
     }
 
     @LuaFunction
@@ -159,16 +148,19 @@ public class HTTPAPI implements ILuaAPI {
         var headers = getHeaders(headerTable);
         var timeout = getTimeout(timeoutArg);
 
+        HttpUri uri;
         try {
-            var uri = WebsocketClient.parseUri(address);
-            if (!new Websocket(websockets, apiEnvironment, uri, address, headers, timeout).queue(Websocket::connect)) {
-                throw new LuaException("Too many websockets already open");
-            }
-
-            return new Object[]{ true };
+            uri = HttpUri.check(address, "ws", "wss", "ws");
         } catch (HTTPRequestException e) {
             return new Object[]{ false, e.getMessage() };
         }
+
+        if (!handler.queueWebsocket(address, uri, headers, timeout)) {
+            throw new LuaException("Too many websockets already open");
+        }
+
+        return new Object[]{ true };
+
     }
 
     private static HttpMethod getMethod(String method) throws LuaException {

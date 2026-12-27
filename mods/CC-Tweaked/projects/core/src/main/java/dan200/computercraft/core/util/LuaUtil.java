@@ -11,12 +11,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class LuaUtil {
+public final class LuaUtil {
     private static final List<?> EMPTY_LIST = List.of();
     private static final Set<?> EMPTY_SET = Set.of();
     private static final Map<?, ?> EMPTY_MAP = Map.of();
 
-    public static Object[] consArray(Object value, Collection<?> rest) {
+    private LuaUtil() {
+    }
+
+    public static Object[] consArray(Object value, Collection<? extends Object> rest) {
         if (rest.isEmpty()) return new Object[]{ value };
 
         // I'm not proud of this code.

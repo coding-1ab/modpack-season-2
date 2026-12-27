@@ -31,22 +31,26 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
-public class ForgeDataProviders {
+@EventBusSubscriber
+public final class ForgeDataProviders {
+    private ForgeDataProviders() {
+    }
     @SubscribeEvent
     public static void gather(GatherDataEvent event) {
         var generator = event.getGenerator();
-        DataProviders.add(new GeneratorFactoryImpl(generator.getVanillaPack(true), event.getExistingFileHelper(), event.getLookupProvider()));
+        var pack = generator.getVanillaPack(true);
+        DataProviders.add(new GeneratorFactoryImpl(generator, pack, event.getExistingFileHelper(), event.getLookupProvider()));
     }
 
     private record GeneratorFactoryImpl(
-        DataGenerator.PackGenerator generator,
+        DataGenerator generator,
+        DataGenerator.PackGenerator pack,
         ExistingFileHelper existingFiles,
         CompletableFuture<HolderLookup.Provider> registries
     ) implements DataProviders.GeneratorSink {
         @Override
         public <T extends DataProvider> T add(DataProvider.Factory<T> factory) {
-            return generator.addProvider(p -> new PrettyDataProvider<>(factory.create(p))).provider();
+            return pack.addProvider(p -> new PrettyDataProvider<>(factory.create(p))).provider();
         }
 
         @Override
@@ -99,6 +103,15 @@ public class ForgeDataProviders {
         @Override
         public void registries(CompletableFuture<RegistrySetBuilder.PatchedRegistries> registries) {
             add(out -> new DatapackBuiltinEntriesProvider(out, registries, null));
+        }
+
+        @Override
+        public DataProviders.GeneratorSink nestedDatapack(String name) {
+            return new GeneratorFactoryImpl(
+                generator(),
+                generator.getBuiltinDatapack(true, "../../../resourcepacks/" + name),
+                existingFiles(), registries()
+            );
         }
     }
 }
