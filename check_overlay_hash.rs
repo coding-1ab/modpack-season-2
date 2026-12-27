@@ -72,13 +72,35 @@ fn main() {
 }
 
 fn get_mod_names() -> Vec<String> {
-    let upstreams = fs::read_to_string("./upstreams").expect("Failed to read upstreams file!");
-    let mut to_return = vec![];
-    upstreams.lines().for_each(|line| {
-        let mut split = line.split_whitespace();
-        to_return.push(split.next().unwrap().to_string());
-    });
-    to_return
+    let output = Command::new("git")
+        .args([
+            "config",
+            "--file",
+            "upstreams",
+            "--null",
+            "--name-only",
+            "--get-regexp",
+            r"^mod\..+\.url$",
+        ])
+        .output()
+        .expect("Failed to run git config");
+    assert!(
+        output.status.success(),
+        "Failed to read mod URLs from upstreams: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    String::from_utf8(output.stdout)
+        .expect("Mod names must be UTF-8")
+        .split_terminator('\0')
+        .map(|key| {
+            key.strip_prefix("mod.")
+                .unwrap()
+                .strip_suffix(".url")
+                .unwrap()
+                .to_owned()
+        })
+        .collect()
 }
 
 // todo: use stored filter instead of writing out filter here

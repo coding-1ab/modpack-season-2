@@ -31,16 +31,17 @@ cd modpack-season-2
 ### 3. 스크립트로 원격 저장소와 브랜치 설정
 
 복제한 모드팩 루트에서 [add_remotes.rs](add_remotes.rs)를 컴파일하고 실행합니다.
-이 스크립트 하나로 원격 저장소 등록, 이력 가져오기, `nofilter`와 개별 모드 브랜치 생성,
-추적 브랜치 설정까지 마칩니다.
+스크립트는 `raw`와 각 `mod-<이름>` 원격에서 이력을 가져온 뒤 로컬에 없는 브랜치를 만듭니다.
+원본 저장소도 `upstream-<이름>`으로 등록합니다. 예를 들어 Create의 원본 이력을 가져오려면
+`git fetch upstream-Create`를 실행하세요. 로컬 `Create` 브랜치는 계속 `mod-Create`를 추적합니다.
 
 ```sh
 rustc add_remotes.rs
 ./add_remotes
 ```
 
-GitHub에 SSH 키를 등록했다면 위의 `./add_remotes` 대신 `./add_remotes --ssh`를 실행해도 됩니다.
-이 옵션은 `raw`와 모든 `mod-*` 원격에 적용됩니다. 나중에 옵션 없이 다시 실행하면
+`./add_remotes --ssh`를 실행하면 `raw`, `mod-*`, `upstream-*` 원격의 GitHub와 GitLab 주소에
+SSH를 사용합니다. 나중에 옵션 없이 다시 실행하면
 HTTPS로 돌아갑니다. 별도로 지정한 푸시 주소는 유지됩니다.
 
 설정이 끝나면 다음 명령으로 확인합니다.
@@ -63,9 +64,7 @@ git branch -vv --list josh-test nofilter Create
 
 - 스크립트는 `raw`에서 이력을 가져온 뒤 `nofilter`가 없으면 `raw/josh-test`에서 만듭니다.
   기존 `nofilter`도 매번 `raw/josh-test`를 추적하도록 설정합니다.
-- [upstreams](upstreams)의 각 행은 `모드 이름 저장소URL 원격브랜치` 순서입니다.
-  모드를 추가하거나 대상 브랜치를 바꿨다면 이 파일을 수정하고 같은 옵션으로 스크립트를 다시 실행하세요.
-  `add_remotes.rs` 자체가 바뀌었다면 먼저 `rustc add_remotes.rs`로 다시 컴파일합니다.
+- `add_remotes.rs` 자체가 바뀌었다면 먼저 `rustc add_remotes.rs`로 다시 컴파일합니다.
 - 스크립트는 모드별 원격에서 지정한 브랜치를 가져오고, 로컬에 없는 모드 브랜치만
   **현재 로컬 `nofilter`의 이력**에서 추출합니다. 예를 들어 Create에는 `:/mods/Create` 필터를 적용합니다.
   새 모드가 원격에만 있다면 먼저 `nofilter`에서 `git pull --ff-only`로 가져온 뒤
@@ -73,6 +72,23 @@ git branch -vv --list josh-test nofilter Create
 - 기존 브랜치의 커밋과 현재 작업 디렉터리는 유지됩니다. 모드별 추적 대상은 `upstreams`에 맞춰
   갱신하며, 별도로 설정한 `branch.<이름>.pushRemote`나 `remote.pushDefault`는 푸시 시 우선합니다.
   Josh의 `origin`은 그대로 두며, 등록하려는 원격 이름이 다른 저장소를 가리키면 중단합니다.
+
+#### 모드별 저장소 기록 방법
+
+[upstreams](upstreams)는 Git 설정 파일 형식을 사용합니다. 각 섹션의 이름은 `mods/` 아래의 디렉터리 이름입니다.
+
+```ini
+[mod "create-new-age"]
+    url = https://github.com/coding-1ab/create-new-age.git
+    branch = 1.21.1-network
+    upstream = https://gitlab.com/antarcticgardens/create-new-age.git
+    upstream-branch = 1.21.1
+```
+
+`url`과 `branch`는 변경 사항을 푸시할 저장소와 브랜치를 지정합니다. 원본 저장소 주소는
+`upstream`에, 원본 브랜치는 `upstream-branch`에 적습니다. 생략하면 각각 `url`과 `branch` 값을 사용합니다.
+`ignore-upstream = true`로 설정하면 원본 저장소의 업데이트 확인을 건너뜁니다. 원격 저장소는 그대로 등록됩니다.
+오버레이 해시 검사는 로컬 파일을 `nofilter`와 비교하므로 모든 모드를 대상으로 합니다.
 
 ### Josh 복제 명령과 필터의 동작
 
@@ -200,6 +216,23 @@ git push  # mod-Create의 mc1.21.1/dev 브랜치로 푸시
 
 `mod-Create`에 푸시한 커밋은 모드팩에 자동으로 반영되지 않습니다.
 모드팩에도 반영하려면 아래의 Create → nofilter → josh-test 순서로 진행합니다.
+
+### 원본 저장소의 업데이트 확인
+
+`add_remotes`로 `upstream-*` 원격 저장소를 설정한 뒤 모드팩 루트에서 다음 명령을 실행합니다.
+
+```sh
+rustc check_update.rs
+./check_update
+```
+
+모드 하나만 확인하려면 `./check_update Create`처럼 `upstreams`에 적힌 모드 이름을 대소문자까지
+그대로 지정하세요. 직접 지정한 모드는 이번 실행에 한해 `ignore-upstream = true`여도 확인합니다.
+
+스크립트는 확인 대상 모드마다 원본 브랜치의 이력을 가져오고, `josh-filter`로 로컬 `nofilter`에서
+해당 모드의 이력을 추출합니다. 두 이력을 비교해 원본에만 있는 커밋을 출력합니다.
+이미 포크에 반영한 커밋도 `nofilter`에 가져오기 전까지는 목록에 표시됩니다.
+현재 작업 디렉터리와 로컬 브랜치는 그대로 유지됩니다.
 
 ### 모드 하나만 별도 디렉터리에 복제하기
 

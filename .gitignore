@@ -51,6 +51,7 @@ bin/
 src/generated/resources/.cache
 createdModJars/
 add_remotes
+check_update
 fetch
 diffs/
 generate_diffs

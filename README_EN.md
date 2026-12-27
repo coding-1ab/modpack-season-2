@@ -31,16 +31,17 @@ cd modpack-season-2
 ### 3. Set up remotes and branches with the script
 
 Compile and run [add_remotes.rs](add_remotes.rs) from the root of your new clone.
-This script registers the remotes, fetches their histories, creates `nofilter` and the
-individual mod branches, and sets up upstream tracking.
+The script fetches `raw` and each `mod-<name>` remote, then creates missing local branches.
+It also registers each original repository as `upstream-<name>`. To fetch one explicitly,
+run `git fetch upstream-Create`. The local `Create` branch keeps tracking `mod-Create`.
 
 ```sh
 rustc add_remotes.rs
 ./add_remotes
 ```
 
-If you’ve added an SSH key to GitHub, you can run `./add_remotes --ssh` instead of
-`./add_remotes`. The option applies to `raw` and all `mod-*` remotes. Run the script
+Run `./add_remotes --ssh` to use SSH for GitHub and GitLab URLs on `raw`, `mod-*`,
+and `upstream-*` remotes. Run the script
 again without the option to switch back to HTTPS. Any separately configured push URLs
 stay in place.
 
@@ -63,13 +64,28 @@ Stay on `josh-test` to build the modpack.
 #### Rerunning setup
 
 - The script fetches from `raw` and creates `nofilter` from `raw/josh-test` if it’s missing.
-- Each line in [upstreams](upstreams) follows the format `<mod-name> <repository-URL> <remote-branch>`.
-  If you add a mod or change its target branch, edit this file and rerun the script with
-  the same options. If `add_remotes.rs` itself has changed, recompile it first with `rustc add_remotes.rs`.
+- If `add_remotes.rs` has changed, recompile it first with `rustc add_remotes.rs`.
 - The script fetches the specified branch from each mod’s remote and creates missing local
   mod branches from **the history of your current local `nofilter` branch**. For example,
   it uses `:/mods/Create` for Create. If a new mod is only available on the remote, run
   `git pull --ff-only` on `nofilter` first, then switch back to `josh-test` and run the script.
+
+#### Recording mod repositories
+
+[upstreams](upstreams) uses Git config syntax. Each section names a directory under `mods/`.
+
+```ini
+[mod "create-new-age"]
+    url = https://github.com/coding-1ab/create-new-age.git
+    branch = 1.21.1-network
+    upstream = https://gitlab.com/antarcticgardens/create-new-age.git
+    upstream-branch = 1.21.1
+```
+
+`url` and `branch` identify where we push changes. `upstream` and `upstream-branch`
+identify the original project and default to `url` and `branch` respectively.
+Set `ignore-upstream = true` to skip upstream update checks. Setup still registers the remote. Overlay hash checks
+still cover every mod because they compare local files against `nofilter`.
 
 ### How the Josh clone command and filters work
 
@@ -205,6 +221,23 @@ git push  # Push to mc1.21.1/dev on mod-Create
 
 Commits pushed to `mod-Create` don’t automatically appear in the modpack.
 To include them, follow the Create → nofilter → josh-test steps below.
+
+### Checking for upstream updates
+
+After setting up the `upstream-*` remotes with `add_remotes`, run these commands from the modpack root:
+
+```sh
+rustc check_update.rs
+./check_update
+```
+
+To check just one mod, run `./check_update Create` using its exact section name from
+`upstreams`. Naming a mod explicitly overrides `ignore-upstream` for that run.
+
+The script fetches each enabled mod’s upstream branch and uses `josh-filter` to extract
+its history from your local `nofilter` branch. It lists commits present upstream but
+missing from that history. Changes already on your fork still appear until you bring
+them into `nofilter`. The script leaves your checkout and local branches in place.
 
 ### Cloning a single mod into a separate directory
 

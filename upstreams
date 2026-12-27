@@ -1,29 +1,148 @@
-AppleSkin https://github.com/coding-1ab/AppleSkin.git 1.21-neoforge
-Applied-Energistics-2 https://github.com/coding-1ab/Applied-Energistics-2.git main
-Create https://github.com/coding-1ab/Create.git mc1.21.1/dev
-create-new-age https://github.com/coding-1ab/create-new-age.git 1.21.1-network
-create_connected https://github.com/coding-1ab/create_connected.git main
-createaddition https://github.com/coding-1ab/createaddition.git 1.21.1
-CC-Tweaked https://github.com/coding-1ab/CC-Tweaked.git mc-1.21.x
-NatureSpiritForge https://github.com/coding-1ab/NatureSpiritForge.git 1.21.1
-CreateDragonPlus https://github.com/coding-1ab/CreateDragonsPlus.git 1.21.1/6.0.0-dev
-CreateEnchantmentIndustry https://github.com/coding-1ab/CreateEnchantmentIndustry.git 1.21.1/6.0.0-dev
-Spice-of-Life-Carrot-Edition https://github.com/coding-1ab/Spice-of-Life-Carrot-Edition.git 1.21
-FarmersDelight https://github.com/coding-1ab/FarmersDelight.git 1.21
-iteminteractions https://github.com/coding-1ab/iteminteractions.git main
-Create-Stock-Bridge https://github.com/coding-1ab/Create-Stock-Bridge.git main
-Veil https://github.com/coding-1ab/Veil.git 1.21
-sable https://github.com/coding-1ab/sable.git main
-Simulated-Project https://github.com/coding-1ab/Simulated-Project.git main
-create_power_loader https://github.com/coding-1ab/create_power_loader.git main
-sable-companion https://github.com/ryanhcode/sable-companion.git main
-ironchest https://github.com/coding-1ab/ironchest.git 1.21.1-neoforge
-ironshulkerboxes https://github.com/coding-1ab/ironshulkerboxes.git 1.21.x-neoforge
-Create-Bits-n-Bobs https://github.com/coding-1ab/Create-Bits-n-Bobs.git main
-CreateCentralKitchen https://github.com/coding-1ab/CreateCentralKitchen.git 1.21.1/6.0.0-dev
-FunctionalStorage https://github.com/coding-1ab/FunctionalStorage.git 1.21
-Neo-Language-Reload https://github.com/coding-1ab/Neo-Language-Reload.git 1.21.1
-CreateBigCannons https://github.com/coding-1ab/CreateBigCannons.git create-v6-1.21.1
-create-propulsion-simulated https://github.com/coding-1ab/create-propulsion-simulated.git main
-Climbable-Ropes https://github.com/coding-1ab/Create-Aeronautics-Climbable-Ropes.git 1.21.1
-Quicksand https://github.com/coding-1ab/Quicksand.git 1.21.1
+[mod "AppleSkin"]
+    url = https://github.com/coding-1ab/AppleSkin.git
+    branch = 1.21-neoforge
+    upstream = https://github.com/squeek502/AppleSkin.git
+
+[mod "Applied-Energistics-2"]
+    url = https://github.com/coding-1ab/Applied-Energistics-2.git
+    branch = main
+    upstream = https://github.com/AppliedEnergistics/Applied-Energistics-2.git
+    ignore-upstream = true
+
+[mod "Create"]
+    url = https://github.com/coding-1ab/Create.git
+    branch = mc1.21.1/dev
+    upstream = https://github.com/Creators-of-Create/Create.git
+
+[mod "create-new-age"]
+    url = https://github.com/coding-1ab/create-new-age.git
+    branch = 1.21.1-network
+    upstream = https://gitlab.com/antarcticgardens/create-new-age.git
+    upstream-branch = 1.21.1
+
+[mod "create_connected"]
+    url = https://github.com/coding-1ab/create_connected.git
+    branch = main
+    upstream = https://github.com/hlysine/create_connected.git
+
+[mod "createaddition"]
+    url = https://github.com/coding-1ab/createaddition.git
+    branch = 1.21.1
+    upstream = https://github.com/mrh0/createaddition.git
+
+[mod "CC-Tweaked"]
+    url = https://github.com/coding-1ab/CC-Tweaked.git
+    branch = mc-1.21.x
+    upstream = https://github.com/cc-tweaked/CC-Tweaked.git
+
+[mod "NatureSpiritForge"]
+    url = https://github.com/coding-1ab/NatureSpiritForge.git
+    branch = 1.21.1
+    upstream-branch = archive/1.21.1
+    upstream = https://github.com/Team-Hibiscus/NatureSpiritForge.git
+
+[mod "CreateDragonPlus"]
+    url = https://github.com/coding-1ab/CreateDragonsPlus.git
+    branch = 1.21.1/6.0.0-dev
+    upstream = https://github.com/DragonsPlusMinecraft/CreateDragonsPlus.git
+
+[mod "CreateEnchantmentIndustry"]
+    url = https://github.com/coding-1ab/CreateEnchantmentIndustry.git
+    branch = 1.21.1/6.0.0-dev
+    upstream = https://github.com/DragonsPlusMinecraft/CreateEnchantmentIndustry.git
+
+[mod "Spice-of-Life-Carrot-Edition"]
+    url = https://github.com/coding-1ab/Spice-of-Life-Carrot-Edition.git
+    branch = 1.21
+    upstream = https://github.com/Cazsius/Spice-of-Life-Carrot-Edition.git
+
+[mod "FarmersDelight"]
+    url = https://github.com/coding-1ab/FarmersDelight.git
+    branch = 1.21
+    upstream = https://github.com/vectorwing/FarmersDelight.git
+
+[mod "iteminteractions"]
+    url = https://github.com/coding-1ab/iteminteractions.git
+    branch = main
+    upstream = https://github.com/Fuzss/iteminteractions.git
+    ignore-upstream = true
+
+[mod "Create-Stock-Bridge"]
+    url = https://github.com/coding-1ab/Create-Stock-Bridge.git
+    branch = main
+    upstream = https://github.com/tom5454/Create-Stock-Bridge.git
+
+[mod "Veil"]
+    url = https://github.com/coding-1ab/Veil.git
+    branch = 1.21
+    upstream = https://github.com/FoundryMC/Veil.git
+
+[mod "sable"]
+    url = https://github.com/coding-1ab/sable.git
+    branch = main
+    upstream = https://github.com/ryanhcode/sable.git
+
+[mod "Simulated-Project"]
+    url = https://github.com/coding-1ab/Simulated-Project.git
+    branch = main
+    upstream = https://github.com/Creators-of-Aeronautics/Simulated-Project.git
+
+[mod "create_power_loader"]
+    url = https://github.com/coding-1ab/create_power_loader.git
+    branch = main
+    upstream = https://github.com/hlysine/create_power_loader.git
+
+[mod "sable-companion"]
+    url = https://github.com/ryanhcode/sable-companion.git
+    branch = main
+
+[mod "ironchest"]
+    url = https://github.com/coding-1ab/ironchest.git
+    branch = 1.21.1-neoforge
+    upstream = https://github.com/progwml6/ironchest.git
+    ignore-upstream = true
+
+[mod "ironshulkerboxes"]
+    url = https://github.com/coding-1ab/ironshulkerboxes.git
+    branch = 1.21.x-neoforge
+    upstream = https://github.com/progwml6/ironshulkerboxes.git
+
+[mod "Create-Bits-n-Bobs"]
+    url = https://github.com/coding-1ab/Create-Bits-n-Bobs.git
+    branch = main
+    upstream = https://github.com/Aztech-Modding/Create-Bits-n-Bobs.git
+
+[mod "CreateCentralKitchen"]
+    url = https://github.com/coding-1ab/CreateCentralKitchen.git
+    branch = 1.21.1/6.0.0-dev
+    upstream = https://github.com/DragonsPlusMinecraft/CreateCentralKitchen.git
+
+[mod "FunctionalStorage"]
+    url = https://github.com/coding-1ab/FunctionalStorage.git
+    branch = 1.21
+    upstream = https://github.com/Buuz135/FunctionalStorage.git
+
+[mod "Neo-Language-Reload"]
+    url = https://github.com/coding-1ab/Neo-Language-Reload.git
+    branch = 1.21.1
+    upstream = https://github.com/pynickle/Neo-Language-Reload.git
+
+[mod "CreateBigCannons"]
+    url = https://github.com/coding-1ab/CreateBigCannons.git
+    branch = create-v6-1.21.1
+    upstream = https://github.com/Cannoneers-of-Create/CreateBigCannons.git
+
+[mod "create-propulsion-simulated"]
+    url = https://github.com/coding-1ab/create-propulsion-simulated.git
+    branch = main
+    upstream = https://github.com/Propulsion-Team/create-propulsion-simulated.git
+
+[mod "Climbable-Ropes"]
+    url = https://github.com/coding-1ab/Create-Aeronautics-Climbable-Ropes.git
+    branch = 1.21.1
+    upstream = https://github.com/matejhozlar/Create-Aeronautics-Climbable-Ropes.git
+
+[mod "Quicksand"]
+    url = https://github.com/coding-1ab/Quicksand.git
+    branch = 1.21.1
+    upstream = https://github.com/DragonsPlusMinecraft/Quicksand.git

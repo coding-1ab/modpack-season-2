@@ -1,28 +1,7 @@
-use std::{fs, process::Command};
+pub mod upstreams;
 
-struct Remote {
-    name: String,
-    url: String,
-    local: String,
-    branch: String,
-}
-
-fn github_path(url: &str) -> Option<&str> {
-    url.strip_prefix("https://github.com/")
-        .or_else(|| url.strip_prefix("http://github.com/"))
-        .or_else(|| url.strip_prefix("git@github.com:"))
-        .or_else(|| url.strip_prefix("ssh://git@github.com/"))
-}
-
-impl Remote {
-    fn same_repository(&self, url: &str) -> bool {
-        github_path(url).is_some_and(|path| Some(path) == github_path(&self.url))
-    }
-
-    fn ssh(&self) -> String {
-        format!("git@github.com:{}", github_path(&self.url).unwrap())
-    }
-}
+use std::process::Command;
+use upstreams::{remote_url, repository};
 
 fn config(key: &str) -> Option<String> {
     let out = Command::new("git")
@@ -47,44 +26,11 @@ fn git(args: &[&str]) {
     );
 }
 
-fn read_remotes() -> Vec<Remote> {
-    let mut remotes = Vec::new();
-    let contents = fs::read_to_string("upstreams").expect("Run from the modpack root");
-    for (i, line) in contents.lines().enumerate() {
-        let fields: Vec<_> = line.split_whitespace().collect();
-        if fields.is_empty() || line.trim_start().starts_with('#') {
-            continue;
-        }
-        let [name, url, branch] = fields.as_slice() else {
-            panic!("Invalid upstreams line {}", i + 1)
-        };
-        assert!(
-            (url.starts_with("https://github.com/") || url.starts_with("http://github.com/"))
-                && url.ends_with(".git"),
-            "Invalid URL on line {}",
-            i + 1
-        );
-        remotes.push(Remote {
-            name: format!("mod-{}", name),
-            url: url.to_string(),
-            local: name.to_string(),
-            branch: branch.to_string(),
-        });
-    }
-
-    remotes
-}
-
-fn configure(remote: &Remote, ssh: bool) {
-    let name = &remote.name;
-    let target = if ssh {
-        remote.ssh()
-    } else {
-        remote.url.clone()
-    };
+fn configure(name: &str, url: &str, ssh: bool) {
+    let target = remote_url(url, ssh);
     if let Some(current) = config(&format!("remote.{name}.url")) {
         assert!(
-            remote.same_repository(&current),
+            repository(&current) == repository(url),
             "Remote {} already points elsewhere. Check git remote -v",
             name
         );
@@ -103,53 +49,48 @@ fn has_ref(reference: &str) -> bool {
 }
 
 fn setup_nofilter(ssh: bool) {
-    let raw = Remote {
-        name: "raw".into(),
-        url: "https://github.com/coding-1ab/modpack-season-2.git".into(),
-        local: "nofilter".into(),
-        branch: "josh-test".into(),
-    };
-    configure(&raw, ssh);
+    configure(
+        "raw",
+        "https://github.com/coding-1ab/modpack-season-2.git",
+        ssh,
+    );
     git(&["fetch", "--no-tags", "raw"]);
     if !has_ref("refs/heads/nofilter") {
         git(&["branch", "nofilter", "raw/josh-test"]);
     }
-    track(&raw);
+    track("nofilter", "raw", "josh-test");
     git(&["config", "--local", "push.default", "upstream"]);
 }
 
-fn setup_mod(remote: &Remote, ssh: bool) {
-    let name = &remote.name;
-    let branch = &remote.branch;
-    let local = &remote.local;
-    configure(remote, ssh);
+fn setup_mod(entry: &upstreams::Mod, ssh: bool) {
+    let name = entry.remote();
+    let branch = &entry.branch;
+    let local = &entry.name;
+    configure(&name, &entry.url, ssh);
+    configure(&entry.upstream_remote(), &entry.upstream, ssh);
     git(&[
         "fetch",
         "--no-tags",
-        name,
+        &name,
         &format!("+refs/heads/{branch}:refs/remotes/{name}/{branch}"),
     ]);
 
     if !has_ref(&format!("refs/heads/{local}")) {
-        // Project the local snapshot without changing HEAD or FILTERED_HEAD.
-        git(&["cat-file", "-e", &format!("nofilter:mods/{local}")]);
-        let filter = format!(":/mods/{local}");
-        let tmp = format!("refs/setup-mods/{}/{}", std::process::id(), local);
-        println!("+ josh-filter {filter} nofilter");
-        let status = Command::new("josh-filter")
-            .args(["--update", &tmp, &filter, "nofilter"])
-            .status()
-            .unwrap();
-        assert!(status.success(), "Failed to filter {}", local);
-        git(&["branch", "--no-track", local, &tmp]);
-        git(&["update-ref", "-d", &tmp]);
+        upstreams::with_mod_history(local, |reference| {
+            upstreams::git(&["branch", "--no-track", local, reference]).map(|_| ())
+        })
+        .unwrap_or_else(|err| panic!("{}", err));
     }
-    track(remote);
+    track(local, &name, branch);
 }
 
-fn track(remote: &Remote) {
-    let upstream = format!("{}/{}", remote.name, remote.branch);
-    git(&["branch", "--set-upstream-to", &upstream, &remote.local]);
+fn track(local: &str, remote: &str, branch: &str) {
+    git(&[
+        "branch",
+        "--set-upstream-to",
+        &format!("{remote}/{branch}"),
+        local,
+    ]);
 }
 
 fn main() {
@@ -163,8 +104,9 @@ fn main() {
         }
     };
 
+    let remotes = upstreams::read();
     setup_nofilter(ssh);
-    for remote in read_remotes() {
+    for remote in remotes {
         setup_mod(&remote, ssh);
     }
 }
