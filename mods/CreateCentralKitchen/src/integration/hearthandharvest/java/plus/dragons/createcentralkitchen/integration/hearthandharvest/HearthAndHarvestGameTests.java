@@ -39,14 +39,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import plus.dragons.createcentralkitchen.common.CCKCommon;
 import plus.dragons.createcentralkitchen.integration.hearthandharvest.cask.CaskRecipeSelection;
 import plus.dragons.createcentralkitchen.integration.hearthandharvest.mechanicalArm.CaskArmInteractionPoint;
 
-@GameTestHolder(CCKCommon.ID)
 @PrefixGameTestTemplate(false)
 public class HearthAndHarvestGameTests {
     private static final BlockPos CASK_POSITION = new BlockPos(1, 2, 1);

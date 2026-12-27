@@ -27,12 +27,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import plus.dragons.createcentralkitchen.common.CCKCommon;
 import plus.dragons.createcentralkitchen.integration.culturaldelights.mechanicalArm.EggplantParmesanArmInteractionPoint;
 
-@GameTestHolder(CCKCommon.ID)
 @PrefixGameTestTemplate(false)
 public class CulturalDelightsGameTests {
     @GameTest(templateNamespace = Create.ID, template = "gametest/processing/iron_compacting")

@@ -38,12 +38,10 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import plus.dragons.createcentralkitchen.common.CCKCommon;
 import umpaz.brewinandchewin.common.crafting.KegPouringRecipe;
 
-@GameTestHolder(CCKCommon.ID)
 @PrefixGameTestTemplate(false)
 public class KegPouringRecipeConvertersGameTests {
     private static final ResourceLocation HNH_KEG_RECIPE = ResourceLocation.fromNamespaceAndPath("hearthandharvest", "integration/brewinandchewin/pouring/blueberry_wine");

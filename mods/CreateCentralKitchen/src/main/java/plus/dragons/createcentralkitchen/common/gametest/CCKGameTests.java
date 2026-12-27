@@ -25,6 +25,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import plus.dragons.createcentralkitchen.common.CCKCommon;
 import plus.dragons.createcentralkitchen.integration.ModIntegration;
+import static plus.dragons.createcentralkitchen.common.CCKCommon.LOGGER;
 
 @EventBusSubscriber(modid = CCKCommon.ID)
 public class CCKGameTests {
@@ -54,7 +55,9 @@ public class CCKGameTests {
                 // The event applies its namespace filter to the structure template. Our integration tests reuse
                 // templates from dependency mods, so register them directly without enabling every test from those
                 // mods.
-                GameTestRegistry.register(Class.forName(testClassName));
+                Class testClass = Class.forName(testClassName);
+                GameTestRegistry.register(testClass);
+                LOGGER.info("Registered " + testClass.getSimpleName());
             } catch (ClassNotFoundException exception) {
                 throw new IllegalStateException("Missing GameTest class for enabled integration " + integration, exception);
             }

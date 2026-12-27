@@ -26,14 +26,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.toopa.festivedelight.init.FestiveDelightModBlocks;
 import net.toopa.festivedelight.init.FestiveDelightModItems;
-import plus.dragons.createcentralkitchen.common.CCKCommon;
 import plus.dragons.createcentralkitchen.integration.festivedelight.mechanicalArm.FestiveChickenArmInteractionPoint;
 
-@GameTestHolder(CCKCommon.ID)
 @PrefixGameTestTemplate(false)
 public class FestiveDelightGameTests {
     @GameTest(templateNamespace = Create.ID, template = "gametest/processing/iron_compacting")

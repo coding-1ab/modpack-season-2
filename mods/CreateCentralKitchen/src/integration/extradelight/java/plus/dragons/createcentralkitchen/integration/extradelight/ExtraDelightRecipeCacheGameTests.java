@@ -43,14 +43,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import plus.dragons.createcentralkitchen.common.CCKCommon;
 import plus.dragons.createcentralkitchen.integration.extradelight.packager.ChillerUnpackingHandler;
 import plus.dragons.createcentralkitchen.integration.extradelight.packager.OvenUnpackingHandler;
 import plus.dragons.createcentralkitchen.mixin.extradelight.MechanicalMixerBlockEntityAccessor;
 
-@GameTestHolder(CCKCommon.ID)
 @PrefixGameTestTemplate(false)
 public class ExtraDelightRecipeCacheGameTests {
     @GameTest(templateNamespace = Create.ID, template = "gametest/processing/iron_compacting")
