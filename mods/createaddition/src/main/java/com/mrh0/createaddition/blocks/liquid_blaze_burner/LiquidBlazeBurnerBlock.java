@@ -32,7 +32,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -40,6 +39,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.fluids.FluidActionResult;
 
 import static com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL;
 
@@ -157,12 +157,19 @@ public class LiquidBlazeBurnerBlock extends HorizontalDirectionalBlock implement
 			if (!simulate) burnerTE.applyCreativeFuel();
 			return InteractionResultHolder.success(ItemStack.EMPTY);
 		}
+
+		FluidActionResult emptied = burnerTE.tryEmptyFluidContainer(stack, simulate);
+		if (emptied.isSuccess()) {
+			if (doNotConsume) return InteractionResultHolder.success(ItemStack.EMPTY);
+			if (!level.isClientSide) stack.shrink(1);
+			return InteractionResultHolder.success(emptied.getResult());
+		}
+
 		if (!burnerTE.tryUpdateFuel(stack, forceOverflow, simulate)) return InteractionResultHolder.fail(ItemStack.EMPTY);
 
 		if (!doNotConsume) {
 			ItemStack container = stack.hasCraftingRemainingItem() ? stack.getCraftingRemainingItem() : ItemStack.EMPTY;
-			if (!level.isClientSide) {stack.shrink(1);
-			}
+			if (!level.isClientSide) stack.shrink(1);
 			return InteractionResultHolder.success(container);
 		}
 		return InteractionResultHolder.success(ItemStack.EMPTY);
