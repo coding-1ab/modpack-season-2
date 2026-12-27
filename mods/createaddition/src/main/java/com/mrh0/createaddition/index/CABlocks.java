@@ -8,6 +8,8 @@ import com.mrh0.createaddition.CreateAddition;
 import com.mrh0.createaddition.blocks.alternator.AlternatorBlock;
 import com.mrh0.createaddition.blocks.barbed_wire.BarbedWireBlock;
 import com.mrh0.createaddition.blocks.cake.CACakeBlock;
+import com.mrh0.createaddition.blocks.motor_terminal.MotorTerminalBlock;
+import com.mrh0.createaddition.blocks.generator_terminal.GeneratorTerminalBlock;
 import com.mrh0.createaddition.blocks.connector.LargeConnectorBlock;
 import com.mrh0.createaddition.blocks.connector.SmallConnectorBlock;
 import com.mrh0.createaddition.blocks.connector.SmallLightConnectorBlock;
@@ -25,12 +27,17 @@ import com.mrh0.createaddition.blocks.servo_motor.ServoMotorBlock;
 import com.mrh0.createaddition.blocks.liquid_blaze_burner.LiquidBlazeBurnerBlock;
 import com.mrh0.createaddition.blocks.redstone_relay.RedstoneRelayBlock;
 import com.mrh0.createaddition.blocks.rolling_mill.RollingMillBlock;
+import com.mrh0.createaddition.blocks.rotor.RotorBlock;
+import com.mrh0.createaddition.blocks.stator.StatorBlock;
 import com.mrh0.createaddition.blocks.tesla_coil.TeslaCoilBlock;
 import com.mrh0.createaddition.item.BiomassPelletBlockItem;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.processing.AssemblyOperatorBlockItem;
 import com.simibubi.create.foundation.data.AssetLookup;
+import com.simibubi.create.foundation.data.BlockStateGen;
+import com.simibubi.create.foundation.data.CreateRegistrate;
+import com.simibubi.create.content.kinetics.simpleRelays.BracketedKineticBlockModel;
 import com.simibubi.create.foundation.data.SharedProperties;
 import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.KineticStats;
@@ -93,7 +100,7 @@ public class CABlocks {
 			.initialProperties(SharedProperties::softMetal)
 			.properties(p -> p.noOcclusion())
 			.transform(pickaxeOnly())
-			.blockstate(BlockGenHelper.directionalBlockState())
+			.blockstate(BlockGenHelper.rollableDirectionalBlockState(ServoMotorBlock::getTop))
             .onRegister(BlockStressValues.setGeneratorSpeed(256, true))
             .onRegister((block) -> BlockStressValues.CAPACITIES.register(block, () -> CommonConfig.MAX_STRESS.get()/256f))
 			.item()
@@ -108,6 +115,50 @@ public class CABlocks {
 			.transform(pickaxeOnly())
 		    .blockstate(BlockGenHelper.directionalBlockState())
             .onRegister((block) -> BlockStressValues.IMPACTS.register(block, () -> CommonConfig.MAX_STRESS.get()/256f))
+			.item()
+			.transform(customItemModel())
+			.register();
+
+	public static final BlockEntry<RotorBlock> ROTOR = CreateAddition.REGISTRATE
+			.block("rotor", RotorBlock::new)
+			.initialProperties(SharedProperties::stone)
+			.properties(p -> p.mapColor(MapColor.METAL).forceSolidOff())
+			.transform(pickaxeOnly())
+			.blockstate(BlockStateGen.axisBlockProvider(true))
+			.onRegister(CreateRegistrate.blockModel(() -> BracketedKineticBlockModel::new))
+			.onRegister((block) -> BlockStressValues.IMPACTS.register(block, () -> 0d))
+			.item()
+			.transform(customItemModel())
+			.register();
+
+	public static final BlockEntry<StatorBlock> STATOR = CreateAddition.REGISTRATE
+			.block("stator", StatorBlock::new)
+			.initialProperties(SharedProperties::softMetal)
+			.properties(p -> p.noOcclusion())
+			.transform(pickaxeOnly())
+			.blockstate(BlockGenHelper.statorBlockState())
+			.item()
+			.model((c, p) -> BlockGenHelper.blockDisplayTransforms(
+					p.withExistingParent(c.getName(), p.modLoc("block/stator/block_side"))))
+			.build()
+			.register();
+
+	public static final BlockEntry<MotorTerminalBlock> MOTOR_TERMINAL = CreateAddition.REGISTRATE
+			.block("motor_terminal", MotorTerminalBlock::new)
+			.initialProperties(SharedProperties::softMetal)
+			.properties(p -> p.noOcclusion())
+			.transform(pickaxeOnly())
+			.blockstate(BlockStateGen.axisBlockProvider(true))
+			.item()
+			.transform(customItemModel())
+			.register();
+
+	public static final BlockEntry<GeneratorTerminalBlock> GENERATOR_TERMINAL = CreateAddition.REGISTRATE
+			.block("generator_terminal", GeneratorTerminalBlock::new)
+			.initialProperties(SharedProperties::softMetal)
+			.properties(p -> p.noOcclusion())
+			.transform(pickaxeOnly())
+			.blockstate(BlockStateGen.axisBlockProvider(true))
 			.item()
 			.transform(customItemModel())
 			.register();
