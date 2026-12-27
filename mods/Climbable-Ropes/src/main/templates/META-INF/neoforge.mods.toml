@@ -7,12 +7,17 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="saunhardy"
-displayURL="https://gitea.matejhoz.com/matejhozlar/create-aeronautics-climbable-ropes"
-issueTrackerURL="https://gitea.matejhoz.com/matejhozlar/create-aeronautics-climbable-ropes/issues"
-side="CLIENT"
+displayURL="https://github.com/matejhozlar/Create-Aeronautics-Climbable-Ropes"
+issueTrackerURL="https://github.com/matejhozlar/Create-Aeronautics-Climbable-Ropes/issues"
 description='''
-Addon for Create: Aeronautics (Simulated module). Adds an empty-hand climb mode for vertical rope strands: right-click a vertical rope with bare hands to grab on, then W/S to climb up and down, Shift to let go, Space to jump off. Ziplines are unaffected — the wrench-driven ride system still works exactly as in vanilla Simulated.
+Addon for Create: Aeronautics (Simulated module). Adds empty-hand climb modes for hanging rope strands and plunger ropes, plus a wrench-zipline mode for plunger ropes. The original Simulated zipline on hanging ropes is left untouched. The mod runs on both client and dedicated server: the server owns climbing config (auto-synced to clients) and tracks rope-riding state; per-tick climb input is handled client-side.
 '''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
 
 [[dependencies.${mod_id}]]
     modId="neoforge"
@@ -31,15 +36,15 @@ Addon for Create: Aeronautics (Simulated module). Adds an empty-hand climb mode 
 [[dependencies.${mod_id}]]
     modId="simulated"
     type="required"
-    versionRange="[${simulated_mod_version},)"
+    versionRange="${simulated_version_range}"
     ordering="AFTER"
     side="BOTH"
-    reason="Uses Simulated's ZiplineClientManager and RopeRidingPacket to drive the climb mode."
+    reason="Uses Simulated's ZiplineClientManager and RopeRidingPacket to drive the climb mode; these internals can move between Simulated versions, so the range is bounded to an untested-stack-safe window."
 
 [[dependencies.${mod_id}]]
     modId="sable"
     type="required"
-    versionRange="[${sable_mod_version},)"
+    versionRange="${sable_version_range}"
     ordering="AFTER"
     side="BOTH"
     reason="Transitive dependency of Simulated's rope strand system."
@@ -51,3 +56,14 @@ Addon for Create: Aeronautics (Simulated module). Adds an empty-hand climb mode 
     ordering="AFTER"
     side="BOTH"
     reason="CHAIN_RIDEABLE tag and rope holder behaviour come from Create."
+
+[[dependencies.${mod_id}]]
+    modId="entity_model_features"
+    type="optional"
+    versionRange="[1,)"
+    ordering="AFTER"
+    side="CLIENT"
+    reason="Pauses EMF custom player animations (such as Fresh Animations: Player Extension) while the climb pose is shown so they do not override it."
+    [dependencies.${mod_id}.mc-publish]
+        curseforge="entity-model-features"
+        modrinth="entity-model-features"

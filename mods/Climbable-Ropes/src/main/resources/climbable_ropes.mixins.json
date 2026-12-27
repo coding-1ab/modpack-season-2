@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.matejhozlar.climbableropes.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+    "HumanoidModelMixin",
+    "InventoryScreenMixin",
+    "ModelPartMixin",
+    "PlayerModelMixin",
+    "PlayerRendererMixin",
+    "PlayerSkyhookRendererAccessor",
+    "PlayerSkyhookRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
