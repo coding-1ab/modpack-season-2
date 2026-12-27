@@ -92,6 +92,8 @@ for (module in ccModules) {
 // CC's convention plugins and modules use the upstream version catalog.
 dependencyResolutionManagement.versionCatalogs.create("libs") {
     from(files(ccDir.resolve("gradle/libs.versions.toml")))
+    // ModDev requires CC's game-test classpath to match the runtime Kotlin stdlib.
+    version("kotlin", providers.gradleProperty("kotlin_version").get())
     version("neoForge", providers.gradleProperty("neo_version").get())
     version("parchment", providers.gradleProperty("parchment_mappings_version").get())
     version("parchmentMc", providers.gradleProperty("parchment_minecraft_version").get())

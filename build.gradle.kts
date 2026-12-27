@@ -2,7 +2,7 @@ import org.gradle.kotlin.dsl.neoForge
 import org.slf4j.event.Level
 
 plugins {
-    kotlin("jvm") version "2.3.0"
+    alias(libs.plugins.kotlin)
     id("java-library")
     id("maven-publish")
     id("net.neoforged.moddev") version "2.0.152"
