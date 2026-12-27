@@ -6,7 +6,7 @@ plugins {
     id("java-library")
     id("maven-publish")
     id("net.neoforged.moddev") version "2.0.152"
-    id("net.neoforged.gradle.userdev") version "7.1.21" apply false
+    id("net.neoforged.gradle.userdev") version "7.1.39" apply false
     id("idea")
     id("com.diffplug.spotless") version "8.10.0" apply false
 }
