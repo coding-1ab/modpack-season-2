@@ -11,12 +11,29 @@ const EMPTY_HASH: &'static str = "0";
 const MANIFEST_PATH: &'static str = "./overlay/hash-record.toml";
 
 fn main() {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let mark = match args.as_slice() {
+        [] => None,
+        [flag, mod_name] if flag == "--mark" => Some(mod_name.as_str()),
+        _ => panic!("Usage: check_overlay_hash [--mark <modname>]"),
+    };
+
     let hash_record = fs::read_to_string(MANIFEST_PATH).expect("Failed to read hash-record.toml");
     let mut document = hash_record
         .parse::<DocumentMut>()
         .expect("hash-record.toml has invalid contents!");
 
-    let mod_names = get_mod_names();
+    let mod_names = if let Some(mod_name) = mark {
+        let names = get_mod_names();
+        assert!(
+            names.iter().any(|name| name == mod_name),
+            "Mod {mod_name} is not listed in upstreams"
+        );
+        vec![mod_name.to_owned()]
+    } else {
+        get_mod_names()
+    };
+
     let mut to_check = vec![];
     for name in mod_names {
         let mod_entry = document.entry(&name);
@@ -40,6 +57,12 @@ fn main() {
         };
         let original_hash = get_original_hash(&name);
         table["original-buildscripts-hash"] = value(&original_hash);
+        if mark.is_some() {
+            table["last-checked-hash"] = value(&original_hash);
+            println!("Marked {name} as checked at {original_hash}");
+            continue;
+        }
+
         let last_checked = match table.entry("last-checked-hash") {
             Entry::Occupied(e) => match e.into_mut() {
                 Item::Value(v) => match v {
