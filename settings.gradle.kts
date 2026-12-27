@@ -1,4 +1,8 @@
 pluginManagement {
+    plugins {
+        // Keep NeoGradle's DiffPatch dependencies off CC: Tweaked's plugin classpath.
+        id("net.neoforged.gradle.userdev") version "7.1.39"
+    }
     includeBuild("build-logic")
     includeBuild("mods/Simulated-Project/buildSrc") { name = "simulated-build-logic" }
     includeBuild("mods/Veil/buildSrc") { name = "veil-build-logic" }
