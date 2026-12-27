@@ -6,6 +6,7 @@ package dan200.computercraft.api.pocket;
 
 import dan200.computercraft.api.upgrades.UpgradeBase;
 import dan200.computercraft.api.upgrades.UpgradeData;
+import dan200.computercraft.api.upgrades.UpgradeHandle;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +33,23 @@ public interface IPocketAccess {
      * @return The pocket computer's position.
      */
     Vec3 getPosition();
+
+    /**
+     * Get whether this pocket computer is "active".
+     * <p>
+     * Some operations on pocket computer (for instance, {@linkplain #getUpgradeHandle() reading and writing upgrade
+     * data}) requires access to the stack the pocket computer is attached to. However, in some cases, the stack may no
+     * longer be present (for instance, if it has been moved into a chest), and so those operations will fail.
+     * <p>
+     * In this case, the pocket computer is considered inactive: the computer will continue to run for several seconds,
+     * but upgrades will not be {@linkplain IPocketUpgrade#update(IPocketAccess, IPeripheral) ticked}, and pocket
+     * computer data cannot be interacted with.
+     * <p>
+     * This function is not thread safe and must be called from the server thread.
+     *
+     * @return Whether this pocket computer is active.
+     */
+    boolean isActive();
 
     /**
      * Gets the entity holding this item.
@@ -83,19 +101,32 @@ public interface IPocketAccess {
      * Get the currently equipped upgrade.
      *
      * @return The currently equipped upgrade.
-     * @see #getUpgradeData()
      * @see #setUpgrade(UpgradeData)
+     * @see #getUpgradeHandle()
      */
-    @Nullable
-    UpgradeData<IPocketUpgrade> getUpgrade();
+    @Nullable UpgradeData<IPocketUpgrade> getUpgrade();
+
+    /**
+     * Get a handle to the equipped upgrade.
+     * <p>
+     * This function is not thread safe and must be called from the server thread.
+     *
+     * @return The currently equipped upgrade.
+     * @throws IllegalStateException If the pocket computer is not {@linkplain #isActive() active}.
+     * @see #setUpgrade(UpgradeData)
+     * @since 1.121.0
+     */
+    @Nullable UpgradeHandle<IPocketUpgrade> getUpgradeHandle();
 
     /**
      * Set the upgrade for this pocket computer, also updating the item stack.
      * <p>
-     * Note this method is not thread safe - it must be called from the server thread.
+     * This function is not thread safe and must be called from the server thread.
      *
      * @param upgrade The new upgrade to set it to, may be {@code null}.
+     * @throws IllegalStateException If the pocket computer is not {@linkplain #isActive() active}.
      * @see #getUpgrade()
+     * @see #getUpgradeHandle()
      */
     void setUpgrade(@Nullable UpgradeData<IPocketUpgrade> upgrade);
 
@@ -109,7 +140,9 @@ public interface IPocketAccess {
      * @see UpgradeBase#getUpgradeItem(DataComponentPatch)
      * @see UpgradeBase#getUpgradeData(ItemStack)
      * @see #getUpgrade()
+     * @deprecated Use {@link #getUpgradeHandle()} and {@link UpgradeHandle#getData()}.
      */
+    @Deprecated(since = "1.121.0")
     DataComponentPatch getUpgradeData();
 
     /**
@@ -117,11 +150,15 @@ public interface IPocketAccess {
      *
      * @param data The new upgrade data.
      * @see #getUpgradeData()
+     * @deprecated Use {@link #getUpgradeHandle()} and {@link UpgradeHandle#setData(DataComponentPatch)}.
      */
+    @Deprecated(since = "1.121.0")
     void setUpgradeData(DataComponentPatch data);
 
     /**
      * Remove the current peripheral and create a new one.
+     * <p>
+     * This function is not thread safe and must be called from the server thread.
      * <p>
      * You may wish to do this if the methods available change, for instance when the {@linkplain #getEntity() owning
      * entity} changes.

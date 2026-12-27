@@ -21,7 +21,10 @@ import java.util.OptionalInt;
  *
  * @see ByteBufCodecs
  */
-public class MoreStreamCodecs {
+public final class MoreStreamCodecs {
+    private MoreStreamCodecs() {
+    }
+
     public static <B extends FriendlyByteBuf, C extends Enum<C>> StreamCodec<B, C> ofEnum(Class<C> klass) {
         return new StreamCodec<>() {
             @Override
@@ -94,7 +97,7 @@ public class MoreStreamCodecs {
             @Override
             public ByteBuffer decode(ByteBuf buf) {
                 var toRead = VarInt.read(buf);
-                if (toRead > buf.readableBytes() || toRead >= limit) {
+                if (toRead > buf.readableBytes() || toRead > limit) {
                     throw new DecoderException("ByteArray with size " + toRead + " is bigger than allowed");
                 }
 

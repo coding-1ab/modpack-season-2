@@ -14,8 +14,11 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Data generators for the Forge version of our example mod.
  */
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
-public class ForgeExampleModDataGenerator {
+@EventBusSubscriber
+public final class ForgeExampleModDataGenerator {
+    private ForgeExampleModDataGenerator() {
+    }
+
     @SubscribeEvent
     public static void gather(GatherDataEvent event) {
         var pack = event.getGenerator().getVanillaPack(true);

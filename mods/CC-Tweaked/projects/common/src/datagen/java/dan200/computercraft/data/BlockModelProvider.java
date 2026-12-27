@@ -37,7 +37,7 @@ import java.util.function.Function;
 import static net.minecraft.data.models.model.ModelLocationUtils.getModelLocation;
 import static net.minecraft.data.models.model.TextureMapping.getBlockTexture;
 
-class BlockModelProvider {
+final class BlockModelProvider {
     private static final TextureSlot CURSOR = TextureSlot.create("cursor");
     private static final TextureSlot LEFT = TextureSlot.create("left");
     private static final TextureSlot RIGHT = TextureSlot.create("right");
@@ -75,6 +75,9 @@ class BlockModelProvider {
         TextureSlot.TEXTURE
     );
 
+    private BlockModelProvider() {
+    }
+
     public static void addBlockModels(BlockModelGenerators generators) {
         registerComputer(generators, ModRegistry.Blocks.COMPUTER_NORMAL.get());
         registerComputer(generators, ModRegistry.Blocks.COMPUTER_ADVANCED.get());
@@ -99,8 +102,9 @@ class BlockModelProvider {
 
         registerRedstoneControl(generators);
 
-        registerTurtleUpgrade(generators, "block/turtle_crafting_table", "block/turtle_crafty_face");
-        registerTurtleUpgrade(generators, "block/turtle_speaker", "block/turtle_speaker_face");
+        registerTurtleUpgrade(generators, "block/turtle_crafting_table", ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, "block/turtle_crafty_face"));
+        registerTurtleUpgrade(generators, "block/turtle_shulker", ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, "block/turtle_shulker"));
+        registerTurtleUpgrade(generators, "block/turtle_speaker", ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, "block/turtle_speaker_face"));
         registerTurtleModem(generators, "block/turtle_modem_normal", "block/wireless_modem_normal_face");
         registerTurtleModem(generators, "block/turtle_modem_advanced", "block/wireless_modem_advanced_face");
 
@@ -378,22 +382,23 @@ class BlockModelProvider {
         return condition;
     }
 
-    private static void registerTurtleUpgrade(BlockModelGenerators generators, String name, String texture) {
+    private static void registerTurtleUpgrade(BlockModelGenerators generators, String name, ResourceLocation texture) {
         TURTLE_UPGRADE_LEFT.create(
             ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, name + "_left"),
-            TextureMapping.defaultTexture(ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, texture)),
+            TextureMapping.defaultTexture(texture),
             generators.modelOutput
         );
         TURTLE_UPGRADE_RIGHT.create(
             ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, name + "_right"),
-            TextureMapping.defaultTexture(ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, texture)),
+            TextureMapping.defaultTexture(texture),
             generators.modelOutput
         );
     }
 
     private static void registerTurtleModem(BlockModelGenerators generators, String name, String texture) {
-        registerTurtleUpgrade(generators, name + "_off", texture);
-        registerTurtleUpgrade(generators, name + "_on", texture + "_on");
+        var textureLocation = ResourceLocation.fromNamespaceAndPath(ComputerCraftAPI.MOD_ID, texture);
+        registerTurtleUpgrade(generators, name + "_off", textureLocation);
+        registerTurtleUpgrade(generators, name + "_on", textureLocation.withSuffix("_on"));
     }
 
     private static VariantProperties.Rotation toXAngle(Direction direction) {
