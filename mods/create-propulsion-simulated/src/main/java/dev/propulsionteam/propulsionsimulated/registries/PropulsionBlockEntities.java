@@ -1,5 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.registries;
 
+import dev.propulsionteam.propulsionsimulated.content.lidar.LidarBlockEntity;
+
 import dev.propulsionteam.propulsionsimulated.content.thruster.rcs_thruster.RcsThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.heat.burners.liquid.LiquidBurnerBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.heat.burners.solid.SolidBurnerBlockEntity;
@@ -15,8 +17,6 @@ import dev.propulsionteam.propulsionsimulated.content.thruster.ion_thruster.IonT
 import dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.liquid_vector_thruster.LiquidVectorThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.thruster.ThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.VectorThrusterBlockEntity;
-import dev.propulsionteam.propulsionsimulated.content.tilt_adapter.AdvancedTiltAdapterBlockEntity;
-import dev.propulsionteam.propulsionsimulated.content.tilt_adapter.TiltAdapterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.thruster.creative_thruster.CreativeThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.redstone_converter.RedstoneConverterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.redstone_transmission.RedstoneTransmissionBlockEntity;
@@ -24,6 +24,9 @@ import dev.propulsionteam.propulsionsimulated.content.thruster.solid_fuel_thrust
 import dev.propulsionteam.propulsionsimulated.content.wing.PropulsionCopycatWingBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.wing.SymmetricPropulsionCopycatWingBlockEntity;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
+import dev.propulsionteam.propulsionsimulated.content.hydropump.HydropumpBlockEntity;
+import com.simibubi.create.content.fluids.pipes.FluidPipeBlockEntity;
+import com.simibubi.create.content.fluids.pipes.StraightPipeBlockEntity;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -34,6 +37,19 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class PropulsionBlockEntities {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
         DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CreatePropulsion.ID);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FluidPipeBlockEntity>> PLATINUM_PIPE_BLOCK_ENTITY =
+        BLOCK_ENTITY_TYPES.register("platinum_pipe_block_entity", () -> BlockEntityType.Builder.of(
+            (pos, state) -> new FluidPipeBlockEntity(PropulsionBlockEntities.PLATINUM_PIPE_BLOCK_ENTITY.get(), pos, state),
+            PropulsionBlocks.PLATINUM_PIPE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StraightPipeBlockEntity>> GLASS_PLATINUM_PIPE_BLOCK_ENTITY =
+        BLOCK_ENTITY_TYPES.register("glass_platinum_pipe_block_entity", () -> BlockEntityType.Builder.of(
+            (pos, state) -> new StraightPipeBlockEntity(PropulsionBlockEntities.GLASS_PLATINUM_PIPE_BLOCK_ENTITY.get(), pos, state),
+            PropulsionBlocks.GLASS_PLATINUM_PIPE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HydropumpBlockEntity>> HYDROPUMP_BLOCK_ENTITY =
+        BLOCK_ENTITY_TYPES.register("hydropump_block_entity",
+            () -> BlockEntityType.Builder.of(HydropumpBlockEntity::new, PropulsionBlocks.HYDROPUMP.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RcsThrusterBlockEntity>> RCS_THRUSTER_BLOCK_ENTITY =
         BLOCK_ENTITY_TYPES.register("rcs_thruster_block_entity", () -> BlockEntityType.Builder.of(
@@ -89,13 +105,7 @@ public class PropulsionBlockEntities {
         BLOCK_ENTITY_TYPES.register("stirling_engine_block_entity",
             () -> BlockEntityType.Builder.of((pos, state) -> new StirlingEngineBlockEntity(pos, state), PropulsionBlocks.STIRLING_ENGINE_BLOCK.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TiltAdapterBlockEntity>> TILT_ADAPTER_BLOCK_ENTITY =
-        BLOCK_ENTITY_TYPES.register("tilt_adapter_block_entity",
-            () -> BlockEntityType.Builder.of((pos, state) -> new TiltAdapterBlockEntity(pos, state), PropulsionBlocks.TILT_ADAPTER_BLOCK.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AdvancedTiltAdapterBlockEntity>> ADVANCED_TILT_ADAPTER_BLOCK_ENTITY =
-        BLOCK_ENTITY_TYPES.register("advanced_tilt_adapter_block_entity",
-            () -> BlockEntityType.Builder.of(AdvancedTiltAdapterBlockEntity::new, PropulsionBlocks.ADVANCED_TILT_ADAPTER_BLOCK.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PropulsionCopycatWingBlockEntity>> COPYCAT_WING_BLOCK_ENTITY =
         BLOCK_ENTITY_TYPES.register("copycat_wing_block_entity",
@@ -113,6 +123,9 @@ public class PropulsionBlockEntities {
                 PropulsionBlocks.SYMMETRIC_COPYCAT_WING_8.get(),
                 PropulsionBlocks.SYMMETRIC_COPYCAT_WING_12.get()
             ).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LidarBlockEntity>> LIDAR_BLOCK_ENTITY =
+        BLOCK_ENTITY_TYPES.register("lidar_block_entity",
+            () -> BlockEntityType.Builder.of(LidarBlockEntity::new, PropulsionBlocks.LIDAR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CoralGeneratorBlockEntity>> CORAL_GENERATOR_BLOCK_ENTITY =
         BLOCK_ENTITY_TYPES.register("coral_generator_block_entity",
             () -> BlockEntityType.Builder.of((pos, state) -> new CoralGeneratorBlockEntity(pos, state), PropulsionBlocks.CORAL_GENERATOR.get()).build(null));

@@ -13,6 +13,9 @@ public class PropulsionSoundEvents {
         DeferredRegister.create(Registries.SOUND_EVENT, CreatePropulsion.ID);
 
     public static final DeferredHolder<SoundEvent, SoundEvent> RCS_LOOP = register("rcs_loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SONIC_BOOM = register("sonic_boom");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEARTBEAT = register("heartbeat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EAR_RINGING = register("ear_ringing");
     public static final DeferredHolder<SoundEvent, SoundEvent> RCS_OFF = register("rcs_off");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRUSTER_STARTUP = register("thruster_startup");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRUSTER_LOOP = SOUND_EVENTS.register(
@@ -23,6 +26,8 @@ public class PropulsionSoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> ION_THRUSTER_STARTUP = register("ion_thruster_startup");
     public static final DeferredHolder<SoundEvent, SoundEvent> ION_THRUSTER_LOOP = register("ion_thruster_loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> ION_THRUSTER_OFF = register("ion_thruster_off");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VECTOR_CORE_ENABLE = register("vector_core_enable");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VECTOR_CORE_DISABLE = register("vector_core_disable");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(

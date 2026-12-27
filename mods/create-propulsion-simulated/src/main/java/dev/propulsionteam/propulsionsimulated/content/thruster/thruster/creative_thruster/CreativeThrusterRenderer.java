@@ -7,7 +7,6 @@ import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRende
 import dev.propulsionteam.propulsionsimulated.client.render.plume.ThrusterPlumeRenderer;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterDebugRenderer;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionPartialModels;
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
@@ -30,7 +29,7 @@ public class CreativeThrusterRenderer extends SmartBlockEntityRenderer<CreativeT
                               final MultiBufferSource buffer,
                               final int light,
                               final int overlay) {
-        ThrusterDebugRenderer.render(be, ms, buffer);
+        ThrusterDebugRenderer.render(be, partialTicks, ms, buffer);
 
         ThrusterPlumeRenderer.render(be, partialTicks, ms, buffer);
 
@@ -41,11 +40,7 @@ public class CreativeThrusterRenderer extends SmartBlockEntityRenderer<CreativeT
             return;
         }
 
-        if (VisualizationManager.supportsVisualization(be.getLevel())) {
-            return;
-        }
-
-        if (!state.hasProperty(CreativeThrusterBlock.PLACEMENT_FACING)) {
+        if (be.isMultiblock() || !state.hasProperty(CreativeThrusterBlock.PLACEMENT_FACING)) {
             return;
         }
 

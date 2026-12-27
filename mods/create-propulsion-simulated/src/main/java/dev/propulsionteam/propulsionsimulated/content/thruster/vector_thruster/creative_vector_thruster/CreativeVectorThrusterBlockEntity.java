@@ -12,7 +12,6 @@ import dev.propulsionteam.propulsionsimulated.particles.ion.IonParticleData;
 import dev.propulsionteam.propulsionsimulated.particles.plasma.PlasmaParticleData;
 import dev.propulsionteam.propulsionsimulated.particles.plume.PlumeParticleData;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlockEntities;
-import dev.propulsionteam.propulsionsimulated.utility.GoggleUtils;
 import net.createmod.catnip.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -57,7 +56,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
         float thrust = 0;
         float currentPower = getEffectiveThrottle();
         if (currentPower > 0) {
-            float baseThrustPn = peripheralThrustOutput >= 0.0f ? peripheralThrustOutput : (float) (powerBehaviour.getTargetThrust() * getThrustUnitsPerKn());
+            float baseThrustPn = peripheralThrustOutput >= 0.0f ? peripheralThrustOutput : (float) (powerBehaviour.getTargetThrust() * getThrustUnitsPerPn());
             baseThrustPn *= (float) calculateAtmosphericFactor();
             thrust = currentPower * baseThrustPn;
         }
@@ -154,7 +153,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
     @Override
     protected double getBaseThrust() {
         if (peripheralThrustOutput >= 0.0f) {
-            return (float) (peripheralThrustOutput / getThrustUnitsPerKn());
+            return (float) (peripheralThrustOutput / getThrustUnitsPerPn());
         }
         return powerBehaviour.getTargetThrust();
     }
@@ -162,7 +161,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
     @Override
     protected double getRawThrustCap() {
         if (peripheralThrustOutput >= 0.0f) {
-            return (float) (peripheralThrustOutput / getThrustUnitsPerKn());
+            return (float) (peripheralThrustOutput / getThrustUnitsPerPn());
         }
         return powerBehaviour.getTargetThrust();
     }
@@ -176,7 +175,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
         if (thrustOutputPn < 0.0f || Float.isNaN(thrustOutputPn)) {
             this.peripheralThrustOutput = -1.0f;
         } else {
-            float maxPn = (float) (PropulsionConfig.CREATIVE_VECTOR_THRUSTER_MAX_THRUST.get() * getThrustUnitsPerKn());
+            float maxPn = (float) (PropulsionConfig.CREATIVE_VECTOR_THRUSTER_MAX_THRUST.get() * getThrustUnitsPerPn());
             this.peripheralThrustOutput = Math.min(Math.max(0.0f, thrustOutputPn), maxPn);
         }
         updateThrust(getBlockState());
@@ -198,21 +197,26 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
     }
 
     @Override
-    protected void addThrusterDetails(List<Component> tooltip, boolean isPlayerSneaking) {
-        float obstructionEfficiency = 100;
-        ChatFormatting tooltipColor = ChatFormatting.GREEN;
-        int scanLength = PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
-        if (emptyBlocks < scanLength) {
-            obstructionEfficiency = calculateObstructionEffect() * 100;
-            tooltipColor = GoggleUtils.efficiencyColor(obstructionEfficiency);
-            CreateLang.builder().add(Component.translatable("createpropulsion.gui.goggles.thruster.obstructed")).space()
-                    .add(CreateLang.text(GoggleUtils.makeObstructionBar(emptyBlocks, scanLength))).style(tooltipColor).forGoggles(tooltip);
-        }
+    protected float calculateObstructionEffect() {
+        return 1.0f;
+    }
 
+    @Override
+    public int getEmptyBlocks() {
+        return PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
+    }
+
+    @Override
+    public int getUnobstructedBlocks() {
+        return getEmptyBlocks();
+    }
+
+    @Override
+    protected void addThrusterDetails(List<Component> tooltip, boolean isPlayerSneaking) {
         CreateLang.builder()
                 .add(Component.translatable("createpropulsion.gui.goggles.thruster.efficiency")).text(": ")
-                .add(CreateLang.number(obstructionEfficiency)).add(CreateLang.text("%"))
-                .style(tooltipColor).forGoggles(tooltip);
+                .add(CreateLang.number(calculateObstructionEffect() * 100)).add(CreateLang.text("%"))
+                .style(ChatFormatting.GREEN).forGoggles(tooltip);
 
         CreateLang.builder()
                 .add(Component.translatable("createpropulsion.gui.goggles.thruster.thrust_output"))
@@ -222,7 +226,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
         CreateLang.builder()
                 .add(Component.literal("  "))
                 .add(Component.translatable("createpropulsion.tooltip.thrust1").withStyle(ChatFormatting.GRAY))
-                .add(Component.literal(String.format(Locale.ROOT, "%.2f", this.getDisplayedThrustPnForTooltip() / getThrustUnitsPerKn())).withStyle(ChatFormatting.AQUA))
+                .add(Component.literal(String.format(Locale.ROOT, "%.2f", this.getDisplayedThrustPnForTooltip() / getThrustUnitsPerPn())).withStyle(ChatFormatting.AQUA))
                 .add(Component.literal(" pN").withStyle(ChatFormatting.GRAY))
                 .forGoggles(tooltip);
 
@@ -262,6 +266,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
     @Override
     protected void read(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
         super.read(compound, registries, clientPacket);
+        emptyBlocks = getEmptyBlocks();
         if (compound.contains("plumeType")) {
             int idx = compound.getInt("plumeType");
             plumeType = CreativeThrusterBlockEntity.PlumeType.values()[Mth.clamp(idx, 0, CreativeThrusterBlockEntity.PlumeType.values().length - 1)];
@@ -269,7 +274,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
         if (compound.contains("PeripheralThrustOutput")) {
             peripheralThrustOutput = Math.max(-1.0f, compound.getFloat("PeripheralThrustOutput"));
             if (peripheralThrustOutput >= 0.0f) {
-                float maxPn = (float) (PropulsionConfig.CREATIVE_VECTOR_THRUSTER_MAX_THRUST.get() * getThrustUnitsPerKn());
+                float maxPn = (float) (PropulsionConfig.CREATIVE_VECTOR_THRUSTER_MAX_THRUST.get() * getThrustUnitsPerPn());
                 peripheralThrustOutput = Math.min(peripheralThrustOutput, maxPn);
             }
         }

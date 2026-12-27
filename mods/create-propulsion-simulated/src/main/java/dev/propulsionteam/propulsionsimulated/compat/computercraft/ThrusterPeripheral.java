@@ -52,22 +52,7 @@ public class ThrusterPeripheral extends ThrusterPeripheralBase<ThrusterBlockEnti
 
     @LuaFunction(mainThread = true)
     public final double getCurrentThrustPN() {
-        return blockEntity.getCurrentThrust();
-    }
-
-    @LuaFunction(mainThread = true)
-    public final double getCurrentThrustKN() {
-        return getCurrentThrustPN() / PropulsionConfig.getThrustUnitsPerKnOrDefault();
-    }
-
-    @LuaFunction(mainThread = true)
-    public final double getDisplayedThrustPN() {
-        return blockEntity.getDisplayedThrustPnForTooltip();
-    }
-
-    @LuaFunction(mainThread = true)
-    public final double getDisplayedThrustKN() {
-        return getDisplayedThrustPN() / PropulsionConfig.getThrustUnitsPerKnOrDefault();
+        return ThrusterComputerHelpers.toDisplayed(blockEntity.getCurrentThrust());
     }
 
     @LuaFunction(mainThread = true)

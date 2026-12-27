@@ -10,19 +10,12 @@ public class PropulsionPartialModels {
     public static final PartialModel[] RCS_FLAMES = {
         partial("rcs_flame_south"), partial("rcs_flame_north"), partial("rcs_flame_west"), partial("rcs_flame_east")
     };
-    //Lodestone
-    public static final PartialModel LODESTONE_TRACKER_INDICATOR = partial("lodestone_tracker_overlay");
     //Reaction wheel
     public static final PartialModel REACTION_WHEEL_CORE = partial("reaction_wheel_core");
     //Stirling engine
     public static final PartialModel STIRLING_ENGINE_PISTON = partial("stirling_piston");
     //Liquid burner
     public static final PartialModel LIQUID_BURNER_FAN = partial("liquid_burner_fan");
-    //Tilt adapter
-    public static final PartialModel TILT_ADAPTER_INPUT_SHAFT = partial("tilt_adapter_input_shaft");
-    public static final PartialModel TILT_ADAPTER_OUTPUT_SHAFT = partial("tilt_adapter_output_shaft");
-    public static final PartialModel TILT_ADAPTER_GANTRY = partial("tilt_adapter_screw_overlay");
-    public static final PartialModel TILT_ADAPTER_SIDE_INDICATOR = partial("tilt_adapter_side_overlay");
     //Creative thruster
     public static final PartialModel CREATIVE_THRUSTER_BRACKET = partial("creative_thruster_bracket");
     //Vector thruster

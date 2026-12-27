@@ -4,6 +4,7 @@ import javax.annotation.Nonnull;
 
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlocks;
+import dev.propulsionteam.propulsionsimulated.registries.PropulsionItems;
 import com.simibubi.create.infrastructure.ponder.AllCreatePonderTags;
 
 import net.createmod.ponder.api.registration.PonderPlugin;
@@ -27,9 +28,32 @@ public class DeltaPonderPlugin implements PonderPlugin {
         HELPER.forComponents(PropulsionBlocks.REDSTONE_TRANSMISSION_BLOCK.get())
                 .addStoryBoard("redstone_transmission", TransmissionScenes::directControl)
                 .addStoryBoard("redstone_transmission", TransmissionScenes::incrementalControl);
-        //Tilt adapter
-        HELPER.forComponents(PropulsionBlocks.TILT_ADAPTER_BLOCK.get())
-                .addStoryBoard("tilt_adapter", TiltAdapterScenes::redstoneControl);
+        //Solid Fuel Thruster
+        HELPER.forComponents(PropulsionBlocks.SOLID_FUEL_THRUSTER_BLOCK.get())
+                .addStoryBoard("solid_fuel_thruster", SolidFuelThrusterScenes::solidFuelThruster);
+        //Vector Core
+        helper.withKeyFunction(BuiltInRegistries.ITEM::getKey).forComponents(PropulsionItems.VECTOR_CORE.get())
+                .addStoryBoard("vector_core", VectorCoreScenes::vectorCore);
+        //Cable Relay
+        HELPER.forComponents(PropulsionBlocks.CABLE_RELAY.get())
+                .addStoryBoard("cable_relay", CableRelayScenes::cableRelay);
+        //Coral Generator
+        HELPER.forComponents(PropulsionBlocks.CORAL_GENERATOR.get())
+                .addStoryBoard("coral_generator", CoralGeneratorScenes::coralGenerator);
+        //Hydropump
+        HELPER.forComponents(PropulsionBlocks.HYDROPUMP.get())
+                .addStoryBoard("hydropump", HydropumpScenes::hydropump);
+        //Lidar
+        HELPER.forComponents(PropulsionBlocks.LIDAR.get())
+                .addStoryBoard("lidar", LidarScenes::lidar);
+        //Full RCS Thruster
+        HELPER.forComponents(PropulsionBlocks.RCS_THRUSTER_BLOCK.get())
+                .addStoryBoard("rcs_thruster", RcsThrusterScenes::quadRcs)
+                .addStoryBoard("rcs_thruster_hydrazine", RcsThrusterScenes::quadRcsHydrazine);
+        //Single RCS Thruster
+        HELPER.forComponents(PropulsionBlocks.SINGLE_RCS_THRUSTER_BLOCK.get())
+                .addStoryBoard("single_rcs_thruster", RcsThrusterScenes::singleRcs)
+                .addStoryBoard("single_rcs_thruster_hydrazine", RcsThrusterScenes::singleRcsHydrazine);
         //Thruster
         HELPER.forComponents(PropulsionBlocks.THRUSTER_BLOCK.get())
                 .addStoryBoard("ponder_thruster_normal", ThrusterScenes::normal)
@@ -58,7 +82,6 @@ public class DeltaPonderPlugin implements PonderPlugin {
         final PonderTagRegistrationHelper<Block> HELPER = helper.withKeyFunction(BuiltInRegistries.BLOCK::getKey);
         HELPER.addToTag(AllCreatePonderTags.KINETIC_APPLIANCES)
             .add(PropulsionBlocks.STIRLING_ENGINE_BLOCK.get())
-            .add(PropulsionBlocks.TILT_ADAPTER_BLOCK.get())
             .add(PropulsionBlocks.VECTOR_THRUSTER_BLOCK.get())
             .add(PropulsionBlocks.CREATIVE_VECTOR_THRUSTER_BLOCK.get())
             .add(PropulsionBlocks.LIQUID_VECTOR_THRUSTER_BLOCK.get());

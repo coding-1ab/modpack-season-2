@@ -1,6 +1,7 @@
 package dev.createpropulsionsimulated.client.sound;
 
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
+import dev.propulsionteam.propulsionsimulated.content.thruster.SoundMufflerBehaviour;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterPlumeResolver;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterPlumeSpec;
 import dev.ryanhcode.sable.Sable;
@@ -14,6 +15,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -22,14 +27,48 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /** Coordinates startup, loop, and shutdown audio for every client-side thruster. */
+@EventBusSubscriber(modid = "createpropulsion", value = Dist.CLIENT)
 public final class ThrusterLoopSoundController {
     private static final int TRANSITION_TICKS = 10;
     private static final int CROSSFADE_TICKS = 2;
     private static final float VOLUME_BOOST_MULTIPLIER = 1.5f;
     private static final int THRUSTER_SOUND_RANGE_BLOCKS = 100;
+    private static final float RANGE_HYSTERESIS_BLOCKS = 8.0f;
     private static final Map<String, ThrusterSoundState> ACTIVE_SOUNDS = new HashMap<>();
+    private static long lastCleanupGameTime = Long.MIN_VALUE;
+    private static long boomStart;
+    private static float boomReduction;
 
     private ThrusterLoopSoundController() {
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(final ClientPlayerNetworkEvent.LoggingOut event) {
+        stopAll();
+        RcsThrusterSoundController.stopAll();
+    }
+
+    public static void stopAll() {
+        for (final ThrusterSoundState state : ACTIVE_SOUNDS.values()) {
+            state.dispose();
+        }
+        ACTIVE_SOUNDS.clear();
+        lastCleanupGameTime = Long.MIN_VALUE;
+        boomReduction = 0;
+    }
+
+    public static void duckForBoom(long now, float volume) {
+        float reduction = 0.88f * Math.clamp(volume / 0.35f, 0, 1);
+        if (reduction < 1 - boomGain(now)) return;
+        boomStart = now;
+        boomReduction = reduction;
+    }
+
+    static float boomGain(long now) {
+        long age = now - boomStart;
+        if (age < 0 || age >= 20) return 1;
+        float remaining = Math.min(1, (20 - age) / 12.0f);
+        return 1 - boomReduction * remaining;
     }
 
     /** Invalidates channels discarded by a sound-engine/device reload. */
@@ -44,15 +83,17 @@ public final class ThrusterLoopSoundController {
 
     public static void tick(final AbstractThrusterBlockEntity blockEntity) {
         final Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.getSoundManager() == null) {
+        if (minecraft.player == null || minecraft.level == null || minecraft.getSoundManager() == null) {
             return;
         }
 
-        cleanupFinished();
+        final long gameTime = minecraft.level.getGameTime();
+        if (gameTime != lastCleanupGameTime) {
+            lastCleanupGameTime = gameTime;
+            cleanupFinished();
+        }
 
         final String key = soundKey(blockEntity);
-        final ThrusterPlumeSpec plume = ThrusterPlumeResolver.resolve(blockEntity);
-        final ThrusterSoundProfile profile = ThrusterSoundProfile.forStyle(plume.style());
         ThrusterSoundState state = ACTIVE_SOUNDS.get(key);
 
         if (state != null && !state.isFor(blockEntity)) {
@@ -61,11 +102,36 @@ public final class ThrusterLoopSoundController {
             state = null;
         }
 
+        final ThrusterPlumeSpec plume = ThrusterPlumeResolver.resolve(blockEntity);
+        if (state == null && !plume.active()) {
+            return;
+        }
+
+        final double distanceSqr = listenerDistanceSqr(minecraft, blockEntity);
+        final float audibleRange = THRUSTER_SOUND_RANGE_BLOCKS * MovingThrusterSound.multiblockSoundScale(blockEntity.width);
+        if (state != null) {
+            final float releaseRange = audibleRange + RANGE_HYSTERESIS_BLOCKS;
+            if (distanceSqr > (double) releaseRange * releaseRange) {
+                state.dispose();
+                ACTIVE_SOUNDS.remove(key);
+                return;
+            }
+        }
+
+        final ThrusterSoundProfile profile = ThrusterSoundProfile.forStyle(plume.style());
+
         if (plume.active()) {
             if (state == null) {
+                if (distanceSqr > (double) audibleRange * audibleRange) {
+                    return;
+                }
                 state = new ThrusterSoundState(key, blockEntity, profile);
                 ACTIVE_SOUNDS.put(key, state);
-                state.activate();
+                if (blockEntity.isStartingUp()) {
+                    state.activate();
+                } else {
+                    state.activateLooping();
+                }
             } else {
                 state.tickActive(profile);
             }
@@ -87,6 +153,12 @@ public final class ThrusterLoopSoundController {
                 iterator.remove();
             }
         }
+    }
+
+    private static double listenerDistanceSqr(final Minecraft minecraft, final AbstractThrusterBlockEntity blockEntity) {
+        final Vec3 worldCenter = Sable.HELPER.projectOutOfSubLevel(
+                blockEntity.getLevel(), Vec3.atCenterOf(blockEntity.getBlockPos()));
+        return minecraft.player.distanceToSqr(worldCenter);
     }
 
     private static String soundKey(final AbstractThrusterBlockEntity blockEntity) {
@@ -120,6 +192,11 @@ public final class ThrusterLoopSoundController {
         private void activate() {
             active = true;
             beginStartup();
+        }
+
+        private void activateLooping() {
+            active = true;
+            playLoop();
         }
 
         private void tickActive(ThrusterSoundProfile currentProfile) {
@@ -313,7 +390,9 @@ public final class ThrusterLoopSoundController {
                 final double distance = Math.sqrt(minecraft.player.distanceToSqr(worldCenter));
                 final float audibleRange = THRUSTER_SOUND_RANGE_BLOCKS * multiblockScale;
                 final float proximityFactor = (float) Math.max(0.0d, 1.0d - (distance / audibleRange));
-                this.volume = baseVolume * proximityFactor * envelopeVolume();
+                this.volume = baseVolume * proximityFactor * envelopeVolume()
+                        * boomGain(blockEntity.getLevel().getGameTime())
+                        * SoundMufflerBehaviour.getVolumeMultiplier(blockEntity);
             }
             // The clips are authored as a matched set; pitch-shifting only the loop makes the seam audible.
             this.pitch = 1.0f;

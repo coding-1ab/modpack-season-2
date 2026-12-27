@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
+    "createpropulsion:platinum_pipe",
+    "createpropulsion:glass_platinum_pipe",
+    "createpropulsion:hydropump",
     "createpropulsion:thruster",
     "createpropulsion:creative_thruster",
     "createpropulsion:ion_thruster",
@@ -12,8 +15,6 @@
     "createpropulsion:solid_burner",
     "createpropulsion:liquid_burner",
     "createpropulsion:stirling_engine",
-    "createpropulsion:tilt_adapter",
-    "createpropulsion:advanced_tilt_adapter",
     "createpropulsion:wing",
     "createpropulsion:tempered_wing",
     "createpropulsion:copycat_wing",
@@ -24,6 +25,9 @@
     "createpropulsion:cable_hub",
     "createpropulsion:cable_relay",
     "createpropulsion:platinum_casing",
+    "createpropulsion:striped_platinum_casing",
+    "createpropulsion:barred_platinum_casing",
+    "createpropulsion:reinforced_platinum_casing",
     "createpropulsion:platinum_fluid_tank",
     "createpropulsion:platinum_fluid_vessel"
   ]

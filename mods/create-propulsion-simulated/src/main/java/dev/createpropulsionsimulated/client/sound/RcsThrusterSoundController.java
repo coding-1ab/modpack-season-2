@@ -1,6 +1,7 @@
 package dev.createpropulsionsimulated.client.sound;
 
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
+import dev.propulsionteam.propulsionsimulated.content.thruster.SoundMufflerBehaviour;
 import dev.propulsionteam.propulsionsimulated.content.thruster.rcs_thruster.RcsThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionSoundEvents;
 import dev.ryanhcode.sable.Sable;
@@ -51,6 +52,14 @@ public final class RcsThrusterSoundController {
         SOUNDS.clear();
     }
 
+    public static void stopAll() {
+        var manager = Minecraft.getInstance().getSoundManager();
+        for (RcsSound sound : SOUNDS.values()) {
+            manager.stop(sound);
+        }
+        SOUNDS.clear();
+    }
+
     private static boolean isUsable(RcsThrusterBlockEntity be) {
         var level = Minecraft.getInstance().level;
         return !be.isRemoved() && !be.isChunkUnloaded() && level != null && be.getLevel() != null
@@ -89,7 +98,9 @@ public final class RcsThrusterSoundController {
             var player = Minecraft.getInstance().player;
             double distance = player == null ? Double.POSITIVE_INFINITY : Math.sqrt(player.distanceToSqr(center));
             volume = PropulsionConfig.RCS_SOUND_VOLUME.get().floatValue()
-                    * (float) Math.max(0, 1 - distance / PropulsionConfig.RCS_SOUND_RANGE.get());
+                    * (float) Math.max(0, 1 - distance / PropulsionConfig.RCS_SOUND_RANGE.get())
+                    * ThrusterLoopSoundController.boomGain(be.getLevel().getGameTime())
+                    * SoundMufflerBehaviour.getVolumeMultiplier(be);
         }
     }
 }

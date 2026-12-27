@@ -1,47 +1,43 @@
 package dev.propulsionteam.propulsionsimulated.content.thruster;
 
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.physics.force.ForceGroup;
 import dev.ryanhcode.sable.api.physics.force.ForceGroups;
 import dev.ryanhcode.sable.api.physics.force.QueuedForceGroup;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.function.Supplier;
-
 public final class SimulatedThrustAdapter {
+    private static final ResourceLocation SPACE_DIMENSION = ResourceLocation.parse("astronautics:space");
+    private static final ResourceLocation SPACE_THRUST_GROUP = ResourceLocation.parse("astronautics:thrusters");
+
     private SimulatedThrustAdapter() {
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T getForceGroup(String name) {
-        try {
-            Field field = ForceGroups.class.getField(name);
-            Object ro = field.get(null);
-            if (ro instanceof Supplier) {
-                return ((Supplier<T>) ro).get();
-            }
-            Method getMethod = ro.getClass().getMethod("get");
-            return (T) getMethod.invoke(ro);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to access Sable ForceGroup: " + name, e);
-        }
-    }
-
     public static void applyImpulseAtPoint(final ServerSubLevel subLevel, final Vector3d pointLocal, final Vector3d impulseLocal) {
-        final QueuedForceGroup forceGroup = subLevel.getOrCreateQueuedForceGroup(getForceGroup("PROPULSION"));
+        ForceGroup group = ForceGroups.PROPULSION.get();
+        if (subLevel.getLevel().dimension().location().equals(SPACE_DIMENSION)) {
+            group = ForceGroups.REGISTRY.getOptional(SPACE_THRUST_GROUP).orElse(group);
+        }
+        final QueuedForceGroup forceGroup = subLevel.getOrCreateQueuedForceGroup(group);
         forceGroup.applyAndRecordPointForce(pointLocal, impulseLocal);
     }
 
-    public static void applyGroundFriction(final ServerSubLevel subLevel, final Vector3d groundFrictionImpulse) {
-        final QueuedForceGroup dragGroup = subLevel.getOrCreateQueuedForceGroup(getForceGroup("DRAG"));
-        dragGroup.getForceTotal().applyLinearImpulse(groundFrictionImpulse);
+    public static void applyImpulseAtPoint(final ServerSubLevel subLevel, final Vector3d pointLocal,
+                                           final Vector3d impulseLocal, final BlockEntity thruster) {
+        Vector3d applicationPoint = pointLocal;
+        if (PropulsionCoreBehaviour.isActiveCached(thruster)) {
+            var centerOfMass = subLevel.getMassTracker().getCenterOfMass();
+            if (centerOfMass != null) applicationPoint = new Vector3d(centerOfMass);
+        }
+        applyImpulseAtPoint(subLevel, applicationPoint, impulseLocal);
     }
 
     public static @Nullable ServerSubLevel resolveServerSubLevel(final Level level, final BlockPos pos) {
