@@ -12,7 +12,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Clearable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +28,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import java.util.List;
 
-public class SolidFuelThrusterBlockEntity extends AbstractThrusterBlockEntity implements Clearable {
+public class SolidFuelThrusterBlockEntity extends AbstractThrusterBlockEntity {
     private static final float SUPERHEATED_THRUST_MULTIPLIER = 2.0f;
     private static final int BURN_SYNC_INTERVAL_TICKS = 20;
 
@@ -312,7 +311,7 @@ public class SolidFuelThrusterBlockEntity extends AbstractThrusterBlockEntity im
                 if (superHeated) {
                     thrustMultiplier *= SUPERHEATED_THRUST_MULTIPLIER;
                 }
-                float baseThrustPn = (float) (getBaseThrust() * getThrustUnitsPerKn());
+                float baseThrustPn = (float) (getBaseThrust() * getThrustUnitsPerPn());
                 baseThrustPn *= (float) calculateAtmosphericFactor();
                 thrust = baseThrustPn * thrustPercentage * thrustMultiplier * fuelEfficiency;
             }
@@ -320,6 +319,20 @@ public class SolidFuelThrusterBlockEntity extends AbstractThrusterBlockEntity im
 
         setThrustAndSync(thrust);
         isThrustDirty = false;
+    }
+
+    @Override
+    public double getMaxThrustPn() {
+        double max = super.getMaxThrustPn();
+        ItemStack fuel = getFuelStack();
+        ItemThrusterProperties properties = SolidThrusterFuelManager.getProperties(fuel);
+        if (properties != null) {
+            max *= properties.thrustMultiplier() * SolidThrusterFuelManager.getEfficiency(fuel.getItem());
+            if (superHeated) {
+                max *= SUPERHEATED_THRUST_MULTIPLIER;
+            }
+        }
+        return max;
     }
 
     @Override
@@ -339,12 +352,12 @@ public class SolidFuelThrusterBlockEntity extends AbstractThrusterBlockEntity im
 
     @Override
     protected double getParticleCountMultiplier() {
-        return PropulsionConfig.SOLID_FUEL_THRUSTER_PARTICLE_COUNT_MULTIPLIER.get();
+        return PropulsionConfig.getSolidFuelThrusterParticleCountMultiplierOrDefault();
     }
 
     @Override
     protected double getParticleVelocityMultiplier() {
-        return PropulsionConfig.SOLID_FUEL_THRUSTER_PARTICLE_VELOCITY_MULTIPLIER.get();
+        return PropulsionConfig.getSolidFuelThrusterParticleVelocityMultiplierOrDefault();
     }
 
     @Override
@@ -444,6 +457,7 @@ public class SolidFuelThrusterBlockEntity extends AbstractThrusterBlockEntity im
 
     @Override
     public void clearContent() {
+        super.clearContent();
         setFuelStack(ItemStack.EMPTY);
         burnTime = 0;
         totalBurnTicks = 0;

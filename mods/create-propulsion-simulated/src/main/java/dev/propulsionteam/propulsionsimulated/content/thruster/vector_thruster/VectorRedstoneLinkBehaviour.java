@@ -2,6 +2,7 @@ package dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster;
 
 import com.simibubi.create.Create;
 import com.simibubi.create.content.redstone.link.IRedstoneLinkable;
+import dev.propulsionteam.propulsionsimulated.utility.redstone_link.ShipScopedLinks;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
@@ -25,6 +26,7 @@ public class VectorRedstoneLinkBehaviour extends BlockEntityBehaviour implements
     public static final BehaviourType<VectorRedstoneLinkBehaviour> EAST_TYPE = new BehaviourType<>();
     public static final BehaviourType<VectorRedstoneLinkBehaviour> DOWN_TYPE = new BehaviourType<>();
     public static final BehaviourType<VectorRedstoneLinkBehaviour> UP_TYPE = new BehaviourType<>();
+    public static final BehaviourType<VectorRedstoneLinkBehaviour> ACTIVATION_TYPE = new BehaviourType<>();
 
     public static final java.util.List<BehaviourType<VectorRedstoneLinkBehaviour>> RCS_TYPES = java.util.List.of(
             new BehaviourType<>(), new BehaviourType<>(), new BehaviourType<>(), new BehaviourType<>());
@@ -68,6 +70,11 @@ public class VectorRedstoneLinkBehaviour extends BlockEntityBehaviour implements
         return behaviour;
     }
 
+    public static VectorRedstoneLinkBehaviour receiver(SmartBlockEntity be,
+            BehaviourType<VectorRedstoneLinkBehaviour> type, String sideKey, IntConsumer signalCallback) {
+        return receiver(be, Pair.of(null, null), type, sideKey, signalCallback);
+    }
+
     public static VectorRedstoneLinkBehaviour transmitter(SmartBlockEntity be,
             Pair<ValueBoxTransform, ValueBoxTransform> slots,
             BehaviourType<VectorRedstoneLinkBehaviour> type, String sideKey,
@@ -90,13 +97,24 @@ public class VectorRedstoneLinkBehaviour extends BlockEntityBehaviour implements
 
     @Override
     public void setReceivedStrength(int networkPower) {
-        if (!newPosition)
+        if (!isListening())
             return;
-        signalCallback.accept(networkPower);
+        // Links with no frequency share the (EMPTY, EMPTY) network, so an empty transmitter
+        // would reach every unset link. Unset links must ignore network power.
+        boolean unset = frequencyFirst.getStack().isEmpty() && frequencyLast.getStack().isEmpty();
+        signalCallback.accept(unset ? 0 : networkPower);
     }
 
     public void notifySignalChange() {
         Create.REDSTONE_LINK_NETWORK_HANDLER.updateNetworkOf(getWorld(), this);
+        updateReceivedStrength();
+    }
+
+    private void updateReceivedStrength() {
+        if (!isListening()) return;
+        int power = ShipScopedLinks.powerAt(
+            getWorld(), Create.REDSTONE_LINK_NETWORK_HANDLER.getNetworkOf(getWorld(), this), this, link -> false);
+        setReceivedStrength(power);
     }
 
     @Override
@@ -104,8 +122,11 @@ public class VectorRedstoneLinkBehaviour extends BlockEntityBehaviour implements
         super.initialize();
         if (getWorld().isClientSide)
             return;
-        Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(getWorld(), this);
         newPosition = true;
+        Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(getWorld(), this);
+        if (frequencyFirst != Frequency.EMPTY || frequencyLast != Frequency.EMPTY) {
+            updateReceivedStrength();
+        }
     }
 
     @Override
@@ -165,6 +186,7 @@ public class VectorRedstoneLinkBehaviour extends BlockEntityBehaviour implements
         blockEntity.setChanged();
         blockEntity.sendData();
         Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(getWorld(), this);
+        updateReceivedStrength();
     }
 
     @Override
@@ -173,6 +195,8 @@ public class VectorRedstoneLinkBehaviour extends BlockEntityBehaviour implements
     }
 
     public boolean testHit(Boolean first, Vec3 hit) {
+        ValueBoxTransform slot = first ? firstSlot : secondSlot;
+        if (slot == null) return false;
         BlockState state = blockEntity.getBlockState();
         Vec3 localHit = hit.subtract(Vec3.atLowerCornerOf(blockEntity.getBlockPos()));
         return (first ? firstSlot : secondSlot).testHit(getWorld(), getPos(), state, localHit);

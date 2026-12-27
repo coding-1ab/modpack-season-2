@@ -1,5 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.content.thruster.ion_thruster;
 
+import dev.propulsionteam.propulsionsimulated.content.thruster.SoundMufflerBehaviour;
+import dev.propulsionteam.propulsionsimulated.content.thruster.PropulsionCoreBehaviour;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterDamager;
 
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -111,11 +113,14 @@ public class IonThrusterBlockEntity extends ThrusterBlockEntity {
 
     @Override
     public void addBehaviours(final List<BlockEntityBehaviour> behaviours) {
+        behaviours.add(new SoundMufflerBehaviour(this));
+        behaviours.add(new PropulsionCoreBehaviour(this));
         // Keep ion/vector tankless, but still inherit base behaviours like CC + plume damage.
         if (PropulsionCompatibility.CC_ACTIVE) {
             behaviours.add(computerBehaviour = new ComputerBehaviour(this));
         }
         behaviours.add(new ThrusterDamager(this));
+        addActivationLink(behaviours);
     }
 
     @Override
@@ -151,7 +156,7 @@ public class IonThrusterBlockEntity extends ThrusterBlockEntity {
                 }
                 float consumptionRatio = IonThrusterEnergyMath.poweredFraction(energyStored + consumed, totalDrain, consumed);
                 if (consumptionRatio > 0.0f) {
-                    float baseThrustPn = (float) (PropulsionConfig.ION_THRUSTER_BASE_THRUST.get() * getThrustUnitsPerKn());
+                    float baseThrustPn = (float) (PropulsionConfig.ION_THRUSTER_BASE_THRUST.get() * getThrustUnitsPerPn());
                     baseThrustPn *= (float) calculateAtmosphericFactor();
                     thrust = baseThrustPn * thrustPercentage * consumptionRatio;
                 }
@@ -197,7 +202,7 @@ public class IonThrusterBlockEntity extends ThrusterBlockEntity {
                 int consumed = drainEnergyFromMultiblock(totalDrain);
                 float consumptionRatio = IonThrusterEnergyMath.poweredFraction(energyBeforeDrain, totalDrain, consumed);
                 if (consumptionRatio > 0.0f) {
-                    float baseThrustPn = (float) (PropulsionConfig.ION_THRUSTER_BASE_THRUST.get() * getThrustUnitsPerKn());
+                    float baseThrustPn = (float) (PropulsionConfig.ION_THRUSTER_BASE_THRUST.get() * getThrustUnitsPerPn());
                     baseThrustPn *= (float) calculateAtmosphericFactor();
                     thrust = baseThrustPn * thrustPercentage * consumptionRatio * n * getIonMultiblockThrustMultiplier(width);
                 }
@@ -306,6 +311,19 @@ public class IonThrusterBlockEntity extends ThrusterBlockEntity {
         if (cubeWidth == 2) return PropulsionConfig.ION_MULTIBLOCK_2X_THRUST_MULTIPLIER.get().floatValue();
         if (cubeWidth == 3) return PropulsionConfig.ION_MULTIBLOCK_3X_THRUST_MULTIPLIER.get().floatValue();
         return 1.0f;
+    }
+
+    @Override
+    public double getMaxThrustPn() {
+        ThrusterBlockEntity ctrl = getControllerBE();
+        if (ctrl != null && ctrl != this) {
+            return ctrl.getMaxThrustPn();
+        }
+        double max = getBaseThrust() * getThrustUnitsPerPn();
+        if (isMultiblock()) {
+            max *= width * width * width * getIonMultiblockThrustMultiplier(width);
+        }
+        return max;
     }
 
     @Override
@@ -450,11 +468,10 @@ public class IonThrusterBlockEntity extends ThrusterBlockEntity {
     }
 
     protected void addIonThrusterOutputDetails(final List<Component> tooltip) {
-        float obstructionEfficiency = 100;
+        float obstructionEfficiency = calculateObstructionEffect() * 100;
         ChatFormatting tooltipColor = ChatFormatting.GREEN;
         int scanLength = PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
-        if (getEmptyBlocks() < scanLength) {
-            obstructionEfficiency = calculateObstructionEffect() * 100;
+        if (obstructionEfficiency < 100) {
             tooltipColor = GoggleUtils.efficiencyColor(obstructionEfficiency);
             CreateLang.builder()
                     .add(Component.translatable("createpropulsion.gui.goggles.thruster.obstructed"))
@@ -479,7 +496,7 @@ public class IonThrusterBlockEntity extends ThrusterBlockEntity {
         CreateLang.builder()
                 .add(Component.literal("  "))
                 .add(Component.translatable("createpropulsion.tooltip.thrust1").withStyle(ChatFormatting.GRAY))
-                .add(Component.literal(String.format(Locale.ROOT, "%.2f", this.getDisplayedThrustPnForTooltip() / getThrustUnitsPerKn())).withStyle(ChatFormatting.AQUA))
+                .add(Component.literal(String.format(Locale.ROOT, "%.2f", this.getDisplayedThrustPnForTooltip() / getThrustUnitsPerPn())).withStyle(ChatFormatting.AQUA))
                 .add(Component.literal(" pN").withStyle(ChatFormatting.GRAY))
                 .forGoggles(tooltip);
     }

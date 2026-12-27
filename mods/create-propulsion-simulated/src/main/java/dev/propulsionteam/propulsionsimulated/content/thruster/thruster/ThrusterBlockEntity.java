@@ -9,6 +9,7 @@ import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterB
 import dev.propulsionteam.propulsionsimulated.content.thruster.FluidThrusterProperties;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterFuelConsumptionMath;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterFuelManager;
+import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterObstructionMath;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterParticleType;
 import dev.propulsionteam.propulsionsimulated.particles.smoke.ThrusterSmokeParticleData;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlockEntities;
@@ -50,18 +51,21 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
     public SmartFluidTankBehaviour tank;
     public SmartFluidTankBehaviour oxidizerTank;
 
-    @Nullable
-    protected BlockPos controllerPos;
     protected boolean updateConnectivity = true;
     protected double lastConsumedMbPerTick = 0.0d;
     protected double lastOxidizerConsumedMbPerTick = 0.0d;
     protected double fuelDrainAccumulator = 0.0d;
     protected double oxidizerDrainAccumulator = 0.0d;
     protected double pendingFuelDemandTicks = 0.0d;
+    private float multiblockObstructionEfficiency = 1.0f;
     // Ticks to skip multiblock-validity checks after a sublevel move to tolerate transient invalidity.
     private static final int DISASSEMBLY_GRACE_TICKS = 5;
     private int disassemblyCooldown = 0;
     private boolean reconcileLoadedTopology = true;
+    private int schematicWidth = 0;
+    private static final int FORMED_CUBE_VALIDATION_INTERVAL_TICKS = 20;
+    private int cachedAggregatedRedstone = 0;
+    private boolean aggregatedRedstoneDirty = true;
 
     public ThrusterBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
@@ -79,7 +83,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         tank.getPrimaryHandler().setValidator(stack -> ThrusterFuelManager.getProperties(stack.getFluid()) != null);
         
         if (supportsMultiblock()) {
-            oxidizerTank = SmartFluidTankBehaviour.single(this, getBaseTankCapacityMb());
+            oxidizerTank = new SmartFluidTankBehaviour(SmartFluidTankBehaviour.OUTPUT, this, 1, getBaseTankCapacityMb(), false);
             behaviours.add(oxidizerTank);
             oxidizerTank.getPrimaryHandler().setValidator(stack -> stack.getFluid() == dev.propulsionteam.propulsionsimulated.registries.PropulsionFluids.OXIDIZER.get() || stack.getFluid() == dev.propulsionteam.propulsionsimulated.registries.PropulsionFluids.FLOWING_OXIDIZER.get());
         }
@@ -141,16 +145,21 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         if (reconcileLoadedTopology) {
             reconcileLoadedTopology = false;
             if (!hasConsistentLoadedTopology()) {
-                resetLocalMultiblockState();
+                if (isController() && isMultiblock()) {
+                    disassembleMulti();
+                } else {
+                    resetLocalMultiblockState();
+                }
                 return;
             }
         }
-        if (isController() && isMultiblock()) {
+        if (isController() && isMultiblock()
+            && Math.floorMod(level.getGameTime() + worldPosition.hashCode(), FORMED_CUBE_VALIDATION_INTERVAL_TICKS) == 0) {
             if (!SimulatedThrustAdapter.isOutsideWorldBuildHeight(level, worldPosition)) {
                 // Fix: Skip multiblock validation when outside build height to prevent disassembly.
                 Direction facing = getFacing();
                 if (!isValidFormedCube(worldPosition, width, facing)) {
-                    resetLocalMultiblockState();
+                    disassembleMulti();
                     return;
                 }
             }
@@ -190,6 +199,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         controllerPos = null;
         updateConnectivity = true;
         isThrustDirty = true;
+        aggregatedRedstoneDirty = true;
         thrusterData.setThrust(0);
 
         BlockState state = getBlockState();
@@ -197,15 +207,18 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             level.setBlock(worldPosition, state.setValue(ThrusterBlock.MULTIBLOCK, false), Block.UPDATE_CLIENTS);
             state = getBlockState();
         }
-        setRedstoneInput(level.getBestNeighborSignal(worldPosition));
+        setRedstonePower(level.getBestNeighborSignal(worldPosition));
         calculateObstruction(level, worldPosition, state.getValue(AbstractThrusterBlock.FACING));
+        invalidateCapabilities();
         setChanged();
         notifyUpdate();
     }
 
     protected void tryAssemble() {
         Direction facing = getBlockState().getValue(AbstractThrusterBlock.FACING);
-        for (int size = MAX_WIDTH; size >= 2; size--) {
+        int maxSize = schematicWidth > 1 ? Math.min(schematicWidth, MAX_WIDTH) : MAX_WIDTH;
+        schematicWidth = 0;
+        for (int size = maxSize; size >= 2; size--) {
             BlockPos origin = findCubeOrigin(size, facing);
             if (origin != null) {
                 formMulti(origin, size, facing);
@@ -232,6 +245,8 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         BlockState originState = SimulatedThrustAdapter.getBlockStateSafe(level, origin);
         Block expectedBlock = originState.getBlock();
         Class<?> expectedType = null;
+        FluidStack expectedFuel = FluidStack.EMPTY;
+        FluidStack expectedOxidizer = FluidStack.EMPTY;
         for (int x = 0; x < size; x++) {
             for (int y = 0; y < size; y++) {
                 for (int z = 0; z < size; z++) {
@@ -250,6 +265,29 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     }
                     if (!t.supportsMultiblock()) return false;
                     if (t.isMultiblock() && t.width >= size) return false;
+
+                    ThrusterBlockEntity fluidSource = t.isController() ? t : t.getControllerBE();
+                    if (fluidSource == null) fluidSource = t;
+                    if (fluidSource.tank != null) {
+                        FluidStack fuel = fluidSource.tank.getPrimaryHandler().getFluid();
+                        if (!fuel.isEmpty()) {
+                            if (expectedFuel.isEmpty()) {
+                                expectedFuel = fuel;
+                            } else if (!FluidStack.isSameFluidSameComponents(expectedFuel, fuel)) {
+                                return false;
+                            }
+                        }
+                    }
+                    if (fluidSource.oxidizerTank != null) {
+                        FluidStack oxidizer = fluidSource.oxidizerTank.getPrimaryHandler().getFluid();
+                        if (!oxidizer.isEmpty()) {
+                            if (expectedOxidizer.isEmpty()) {
+                                expectedOxidizer = oxidizer;
+                            } else if (!FluidStack.isSameFluidSameComponents(expectedOxidizer, oxidizer)) {
+                                return false;
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -273,6 +311,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         List<ThrusterBlockEntity> members = new ArrayList<>(size * size * size);
         ThrusterBlockEntity controller = null;
         FluidStack totalFuel = FluidStack.EMPTY;
+        FluidStack totalOxidizer = FluidStack.EMPTY;
         for (int x = 0; x < size; x++) {
             for (int y = 0; y < size; y++) {
                 for (int z = 0; z < size; z++) {
@@ -284,6 +323,12 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     if (t.tank != null) {
                         totalFuel = mergeFluid(totalFuel, t.tank.getPrimaryHandler().getFluid());
                         t.tank.getPrimaryHandler().setFluid(FluidStack.EMPTY);
+                        t.tank.getPrimaryHandler().setCapacity(getBaseTankCapacityMb());
+                    }
+                    if (t.oxidizerTank != null) {
+                        totalOxidizer = mergeFluid(totalOxidizer, t.oxidizerTank.getPrimaryHandler().getFluid());
+                        t.oxidizerTank.getPrimaryHandler().setFluid(FluidStack.EMPTY);
+                        t.oxidizerTank.getPrimaryHandler().setCapacity(getBaseTankCapacityMb());
                     }
                 }
             }
@@ -295,11 +340,16 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             controller.tank.getPrimaryHandler().setCapacity(newCap);
             controller.tank.getPrimaryHandler().setFluid(trimToCapacity(totalFuel, newCap));
         }
+        if (controller.oxidizerTank != null) {
+            controller.oxidizerTank.getPrimaryHandler().setCapacity(newCap);
+            controller.oxidizerTank.getPrimaryHandler().setFluid(trimToCapacity(totalOxidizer, newCap));
+        }
 
         for (ThrusterBlockEntity t : members) {
             t.controllerPos = (t == controller) ? null : origin;
             t.width = size;
             t.isThrustDirty = true;
+            t.aggregatedRedstoneDirty = true;
             // A newly formed member may still carry its former single-block force.
             // Clear every cache before the controller calculates the combined thrust.
             t.thrusterData.setThrust(0.0f);
@@ -311,6 +361,9 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             }
             t.setChanged();
             t.notifyUpdate();
+        }
+        for (ThrusterBlockEntity t : members) {
+            t.invalidateCapabilities();
         }
         controller.calculateObstruction(level, origin, facing);
     }
@@ -326,23 +379,41 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             tank.getPrimaryHandler().setFluid(FluidStack.EMPTY);
             tank.getPrimaryHandler().setCapacity(getBaseTankCapacityMb());
         }
+        FluidStack oxidizerPool = FluidStack.EMPTY;
+        if (oxidizerTank != null) {
+            oxidizerPool = oxidizerTank.getPrimaryHandler().getFluid().copy();
+            oxidizerTank.getPrimaryHandler().setFluid(FluidStack.EMPTY);
+        }
 
+        List<ThrusterBlockEntity> members = new ArrayList<>(size * size * size);
         for (int x = 0; x < size; x++) {
             for (int y = 0; y < size; y++) {
                 for (int z = 0; z < size; z++) {
                     BlockPos pos = origin.offset(x, y, z);
                     BlockEntity be = SimulatedThrustAdapter.getBlockEntitySafe(level,pos);
                     if (!(be instanceof ThrusterBlockEntity t)) continue;
+                    if (t != this && !origin.equals(t.controllerPos)) continue;
+                    members.add(t);
                     if (t.tank != null && !fuelPool.isEmpty()) {
                         int take = Math.min(getBaseTankCapacityMb(), fuelPool.getAmount());
                         FluidStack slice = new FluidStack(fuelPool.getFluid(), take);
                         t.tank.getPrimaryHandler().fill(slice, IFluidHandler.FluidAction.EXECUTE);
                         fuelPool.shrink(take);
                     }
+                    if (t.oxidizerTank != null) {
+                        t.oxidizerTank.getPrimaryHandler().setCapacity(getBaseTankCapacityMb());
+                        if (!oxidizerPool.isEmpty()) {
+                            int take = Math.min(getBaseTankCapacityMb(), oxidizerPool.getAmount());
+                            FluidStack slice = oxidizerPool.copyWithAmount(take);
+                            t.oxidizerTank.getPrimaryHandler().fill(slice, IFluidHandler.FluidAction.EXECUTE);
+                            oxidizerPool.shrink(take);
+                        }
+                    }
                     t.controllerPos = null;
                     t.width = 1;
                     t.updateConnectivity = true;
                     t.isThrustDirty = true;
+                    t.aggregatedRedstoneDirty = true;
                     t.thrusterData.setThrust(0);
                     BlockState liveState = SimulatedThrustAdapter.getBlockStateSafe(level,pos);
                     if (liveState.hasProperty(ThrusterBlock.MULTIBLOCK)
@@ -352,6 +423,13 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     t.setChanged();
                     t.notifyUpdate();
                 }
+            }
+        }
+        for (ThrusterBlockEntity t : members) {
+            t.invalidateCapabilities();
+            BlockState memberState = t.getBlockState();
+            if (!t.isRemoved() && memberState.hasProperty(AbstractThrusterBlock.FACING)) {
+                t.calculateObstruction(level, t.getBlockPos(), memberState.getValue(AbstractThrusterBlock.FACING));
             }
         }
     }
@@ -449,6 +527,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
     @Override
     public void afterMove(ServerLevel oldLevel, ServerLevel newLevel, BlockState state, BlockPos oldPos, BlockPos newPos) {
         super.afterMove(oldLevel, newLevel, state, oldPos, newPos);
+        aggregatedRedstoneDirty = true;
         // On any assembly/disassembly event, wipe this block's multiblock state so that
         // tryAssemble() can rebuild it cleanly once all blocks have settled in their new
         // positions. Attempting to translate controllerPos through rotation doesn't work
@@ -465,6 +544,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         // when reassembly actually runs.
         disassemblyCooldown = DISASSEMBLY_GRACE_TICKS;
         reconcileLoadedTopology = true;
+        newLevel.invalidateCapabilities(newPos);
     }
 
     @Override
@@ -515,6 +595,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
 
             if (thrustPercentage > 0 && properties != null) {
                 final int tickRate = getThrustUpdateIntervalTicks();
+                float fuelEfficiency = ThrusterFuelManager.getEfficiency(fluidStack().getFluid());
                 double requestedConsumption = ThrusterFuelConsumptionMath.requestedFuel(
                     getFuelConsumptionPerTickAtFullThrottle(), sampledFuelDemand);
                 int consumption = consumeFuelWithAccumulator(requestedConsumption);
@@ -527,8 +608,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     float consumptionRatio = consumption > 0
                         ? (float) fuelConsumed / (float) consumption
                         : 1.0f;
-                    float fuelEfficiency = ThrusterFuelManager.getEfficiency(fluidStack().getFluid());
-                    float baseThrustPn = (float) (getBaseThrust() * getThrustUnitsPerKn());
+                    float baseThrustPn = (float) (getBaseThrust() * getThrustUnitsPerPn());
                     baseThrustPn *= (float) calculateAtmosphericFactor();
                     thrust = baseThrustPn * thrustPercentage * properties.thrustMultiplier() * fuelEfficiency * consumptionRatio;
                     lastConsumedMbPerTick = (double) fuelConsumed / (double) tickRate;
@@ -572,15 +652,23 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             float thrustPercentage = getEffectiveThrustPercentage();
             if (thrustPercentage > 0 && properties != null) {
                 final int tickRate = getThrustUpdateIntervalTicks();
+                float fuelEfficiency = ThrusterFuelManager.getEfficiency(fluidStack().getFluid());
                 double baseConsumption = ThrusterFuelConsumptionMath.requestedFuel(
                     getFuelConsumptionPerTickAtFullThrottle(), sampledFuelDemand);
                 
                 boolean canUseOxidizer = validOxidizer();
+                float oxidizerEfficiency = getMultiblockOxidizerEfficiency(width);
+                double oxNeededDouble = baseConsumption * (double) n * oxidizerEfficiency;
+                float oxidizerRatio = 0.0f;
+                if (canUseOxidizer) {
+                    int oxAvailable = oxidizerTank.getPrimaryHandler().getFluidAmount();
+                    oxidizerRatio = oxNeededDouble <= 0.0d
+                        ? 1.0f
+                        : (float) Math.min(1.0d, Math.max(0.0d, oxAvailable / oxNeededDouble));
+                }
                 // Multiblock fuel efficiency always applies; oxidizer adds an extra multiplier.
                 double fuelEff = getMultiblockFuelEfficiency(width);
-                if (canUseOxidizer) {
-                    fuelEff *= getMultiblockOxidizerEfficiency(width);
-                }
+                fuelEff *= 1.0d + (oxidizerEfficiency - 1.0d) * oxidizerRatio;
                 double fuelNeededDouble = baseConsumption * (double) n * fuelEff;
                 int fuelNeeded = consumeFuelWithAccumulator(fuelNeededDouble);
 
@@ -594,19 +682,18 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     int fuelActual = (int) (fuelNeeded * fuelRatio);
                     tank.getPrimaryHandler().drain(fuelActual, IFluidHandler.FluidAction.EXECUTE);
                     
-                    if (canUseOxidizer) {
-                        double oxNeededDouble = baseConsumption * (double) n * getMultiblockOxidizerEfficiency(width);
-                        int oxToDrain = consumeOxidizerWithAccumulator(oxNeededDouble * fuelRatio);
+                    if (oxidizerRatio > 0.0f) {
+                        int oxToDrain = consumeOxidizerWithAccumulator(oxNeededDouble * oxidizerRatio * fuelRatio);
+                        int oxDrained = 0;
                         if (oxToDrain > 0) {
-                            oxidizerTank.getPrimaryHandler().drain(oxToDrain, IFluidHandler.FluidAction.EXECUTE);
+                            oxDrained = oxidizerTank.getPrimaryHandler().drain(oxToDrain, IFluidHandler.FluidAction.EXECUTE).getAmount();
                         }
-                        lastOxidizerConsumedMbPerTick = (double) oxToDrain / (double) tickRate;
+                        lastOxidizerConsumedMbPerTick = (double) oxDrained / (double) tickRate;
                     }
 
-                    float fuelEfficiency = ThrusterFuelManager.getEfficiency(fluidStack().getFluid());
-                    float baseThrustPn = (float) (getBaseThrust() * getThrustUnitsPerKn());
+                    float baseThrustPn = (float) (getBaseThrust() * getThrustUnitsPerPn());
                     baseThrustPn *= (float) calculateAtmosphericFactor();
-                    float oxidizerThrustMultiplier = canUseOxidizer ? getMultiblockOxidizerThrustMultiplier(width) : 1.0f;
+                    float oxidizerThrustMultiplier = 1.0f + (getMultiblockOxidizerThrustMultiplier(width) - 1.0f) * oxidizerRatio;
                     totalThrust = baseThrustPn * thrustPercentage * properties.thrustMultiplier() * fuelEfficiency * fuelRatio * n * getMultiblockThrustMultiplier(width) * oxidizerThrustMultiplier;
                     lastConsumedMbPerTick = (double) fuelActual / (double) tickRate;
                 }
@@ -669,7 +756,16 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             return;
         }
         if (isController() && isMultiblock()) {
-            super.calculateObstruction(lvl, worldPosition, getBlockState().getValue(AbstractThrusterBlock.FACING));
+            int scanLength = PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
+            float efficiency = ThrusterObstructionMath.efficiency(width, scanLength, (column, row) ->
+                sampleObstructionRaycast(lvl, scanLength,
+                    ThrusterObstructionMath.nozzlePosition(worldPosition, width, forwardDirection.getOpposite(), column, row))
+                    .emptyBlocksEstimate());
+            if (multiblockObstructionEfficiency != efficiency) {
+                isThrustDirty = true;
+            }
+            multiblockObstructionEfficiency = efficiency;
+            emptyBlocks = ThrusterObstructionMath.emptyBlocks(efficiency, scanLength);
             return;
         }
         super.calculateObstruction(lvl, pos, forwardDirection);
@@ -681,7 +777,12 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             ThrusterBlockEntity ctrl = getControllerBE();
             return ctrl != null ? ctrl.calculateObstructionEffect() : 0f;
         }
-        return super.calculateObstructionEffect();
+        return isMultiblock() ? multiblockObstructionEfficiency : super.calculateObstructionEffect();
+    }
+
+    @Override
+    public float getEffectiveThrustPercentage() {
+        return isMultiblock() ? getEffectiveThrottle() * calculateObstructionEffect() : super.getEffectiveThrustPercentage();
     }
 
     @Override
@@ -691,6 +792,11 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             return ctrl != null ? ctrl.getEmptyBlocks() : 0;
         }
         return super.getEmptyBlocks();
+    }
+
+    @Override
+    public int getUnobstructedBlocks() {
+        return getEmptyBlocks();
     }
 
     private Vec3 getMultiblockCenterNozzlePositionLocal() {
@@ -754,15 +860,15 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
     public void sable$physicsTick(final dev.ryanhcode.sable.sublevel.ServerSubLevel subLevel, final dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle handle, final double timeStep) {
         if (isMultiblock() && !isController()) return;
         if (isMultiblock()) {
-            if (!isActive()) return;
+            if (!canApplyThrust()) return;
             float thrust = getCurrentThrust();
             if (thrust <= 0.0f || !Float.isFinite(thrust)) return;
             Vector3d directionLocal = new Vector3d(getThrustDirectionLocal()).normalize();
             Vec3 centerNozzle = getMultiblockCenterNozzlePositionLocal();
             Vector3d applicationPoint = new Vector3d(centerNozzle.x, centerNozzle.y, centerNozzle.z);
             Vector3d impulseLocal = new Vector3d(directionLocal).mul(thrust * timeStep);
-            Vector3d adjustedImpulse = new Vector3d(impulseLocal).div(getThrustUnitsPerKn());
-            SimulatedThrustAdapter.applyImpulseAtPoint(subLevel, applicationPoint, adjustedImpulse);
+            Vector3d adjustedImpulse = new Vector3d(impulseLocal).div(getThrustUnitsPerPn());
+            SimulatedThrustAdapter.applyImpulseAtPoint(subLevel, applicationPoint, adjustedImpulse, this);
             return;
         }
         super.sable$physicsTick(subLevel, handle, timeStep);
@@ -770,16 +876,40 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
 
     private static float getMultiblockFuelEfficiency(int cubeWidth) {
         if (cubeWidth <= 1) return 1.0f;
-        if (cubeWidth == 2) return PropulsionConfig.MULTIBLOCK_2X_FUEL_EFFICIENCY.get().floatValue();
-        if (cubeWidth == 3) return PropulsionConfig.MULTIBLOCK_3X_FUEL_EFFICIENCY.get().floatValue();
+        if (cubeWidth == 2) return PropulsionConfig.MULTIBLOCK_2X_FUEL_COST_MULTIPLIER.get().floatValue();
+        if (cubeWidth == 3) return PropulsionConfig.MULTIBLOCK_3X_FUEL_COST_MULTIPLIER.get().floatValue();
         return 1.0f;
     }
 
     private static float getMultiblockOxidizerEfficiency(int cubeWidth) {
         if (cubeWidth <= 1) return 1.0f;
-        if (cubeWidth == 2) return PropulsionConfig.MULTIBLOCK_2X_OXIDIZER_EFFICIENCY.get().floatValue();
-        if (cubeWidth == 3) return PropulsionConfig.MULTIBLOCK_3X_OXIDIZER_EFFICIENCY.get().floatValue();
+        if (cubeWidth == 2) return PropulsionConfig.MULTIBLOCK_2X_OXIDIZER_COST_MULTIPLIER.get().floatValue();
+        if (cubeWidth == 3) return PropulsionConfig.MULTIBLOCK_3X_OXIDIZER_COST_MULTIPLIER.get().floatValue();
         return 1.0f;
+    }
+
+    @Override
+    public double getMaxThrustPn() {
+        ThrusterBlockEntity ctrl = getControllerBE();
+        if (ctrl != null && ctrl != this) {
+            return ctrl.getMaxThrustPn();
+        }
+        return fluidMaxThrustPn();
+    }
+
+    protected double fluidMaxThrustPn() {
+        double max = super.getMaxThrustPn();
+        FluidThrusterProperties properties = getFuelProperties(fluidStack().getFluid());
+        if (properties != null) {
+            max *= properties.thrustMultiplier() * ThrusterFuelManager.getEfficiency(fluidStack().getFluid());
+        }
+        if (isMultiblock()) {
+            max *= width * width * width * getMultiblockThrustMultiplier(width);
+            if (validOxidizer()) {
+                max *= getMultiblockOxidizerThrustMultiplier(width);
+            }
+        }
+        return max;
     }
 
     private static float getMultiblockThrustMultiplier(int cubeWidth) {
@@ -856,27 +986,49 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
     }
 
     private int getAggregatedRedstone() {
+        if (!aggregatedRedstoneDirty) return cachedAggregatedRedstone;
+        aggregatedRedstoneDirty = false;
         int max = redstoneInput;
-        if (level == null) return max;
+        if (level == null) {
+            aggregatedRedstoneDirty = true;
+            return max;
+        }
+        boolean complete = true;
         BlockPos origin = worldPosition;
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < width; y++) {
                 for (int z = 0; z < width; z++) {
                     if (x == 0 && y == 0 && z == 0) continue;
                     BlockEntity be = SimulatedThrustAdapter.getBlockEntitySafe(level,origin.offset(x, y, z));
-                    if (be instanceof ThrusterBlockEntity t && t.redstoneInput > max) {
-                        max = t.redstoneInput;
+                    if (be instanceof ThrusterBlockEntity t) {
+                        if (t.redstoneInput > max) {
+                            max = t.redstoneInput;
+                        }
+                    } else {
+                        complete = false;
                     }
                 }
             }
         }
+        cachedAggregatedRedstone = max;
+        if (!complete) aggregatedRedstoneDirty = true;
         return max;
+    }
+
+    private void markControllerRedstoneDirty() {
+        if (isMultiblock() && !isController()) {
+            ThrusterBlockEntity ctrl = getControllerBE();
+            if (ctrl != null) {
+                ctrl.aggregatedRedstoneDirty = true;
+            }
+        }
     }
 
     @Override
     public void setRedstoneInput(int power) {
         if (this.redstoneInput == power) return;
         this.redstoneInput = power;
+        aggregatedRedstoneDirty = true;
         if (controlMode == ControlMode.NORMAL) {
             dirtyThrust();
             setChanged();
@@ -887,6 +1039,7 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         if (isMultiblock() && !isController()) {
             ThrusterBlockEntity ctrl = getControllerBE();
             if (ctrl != null) {
+                ctrl.aggregatedRedstoneDirty = true;
                 ctrl.dirtyThrust();
                 ctrl.notifyUpdate();
             }
@@ -997,6 +1150,8 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         Vec3 up = Math.abs(direction.y) < 0.92d ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
         Vec3 right = direction.cross(up).normalize();
         Vec3 localUp = right.cross(direction).normalize();
+        var particleSubLevel = Sable.HELPER.getContaining(level, pos);
+        double subLevelScale = getParticleSubLevelScale();
 
         for (int i = 0; i < particlesToSpawn; i++) {
             double beamFrac = particlesToSpawn <= 1 ? 0.0d : (double) i / (double) particlesToSpawn;
@@ -1013,8 +1168,8 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     + level.random.nextDouble() * 0.35d;
 
             Vec3 spawn = nozzle
-                    .add(direction.scale(along))
-                    .add(radial);
+                    .add(direction.scale(along * subLevelScale))
+                    .add(radial.scale(subLevelScale));
 
             double punch = switch (w) {
                 case 1 -> 2.35d;
@@ -1055,11 +1210,17 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     b
             );
 
+            Vec3 broadcastPosition = spawn;
+            if (particleSubLevel != null) {
+                spawn = particleSubLevel.logicalPose().transformPositionInverse(spawn);
+                velocity = particleSubLevel.logicalPose().transformNormalInverse(velocity).scale(subLevelScale);
+            }
+
             if (particleLevel instanceof ServerLevel serverLevel) {
                 double maxDistSq = PARTICLE_BROADCAST_RANGE_BLOCKS * PARTICLE_BROADCAST_RANGE_BLOCKS;
 
                 for (ServerPlayer player : serverLevel.players()) {
-                    if (player.distanceToSqr(spawn.x, spawn.y, spawn.z) > maxDistSq) continue;
+                    if (player.distanceToSqr(broadcastPosition.x, broadcastPosition.y, broadcastPosition.z) > maxDistSq) continue;
 
                     serverLevel.sendParticles(
                             player,
@@ -1316,15 +1477,18 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
             return super.createParticleOptions();
         }
         FluidThrusterProperties resolvedProperties = properties;
-        if (properties.useFluidColor()) {
-            int fluidColor = IClientFluidTypeExtensions.of(fluidStack().getFluid()).getTintColor(fluidStack()) & 0xFFFFFF;
+        Integer dyeColor = getDyeColor();
+        boolean canResolveFluidTint = !(level instanceof ServerLevel serverLevel && serverLevel.getServer().isDedicatedServer());
+        if (dyeColor != null || (properties.useFluidColor() && canResolveFluidTint)) {
+            int color = dyeColor != null ? dyeColor
+                : IClientFluidTypeExtensions.of(fluidStack().getFluid()).getTintColor(fluidStack()) & 0xFFFFFF;
             resolvedProperties = new FluidThrusterProperties(
                 properties.thrustMultiplier(),
                 properties.consumptionMultiplier(),
                 properties.particleType(),
                 properties.overrideTextures(),
-                fluidColor,
-                true
+                color,
+                properties.useFluidColor()
             );
         }
         return resolvedProperties.particleType().createParticleOptions(resolvedProperties);
@@ -1345,9 +1509,18 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
     }
 
     @Override
+    public void writeSafe(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeSafe(compound, registries);
+        if (isMultiblock()) {
+            compound.putInt("SchematicWidth", width);
+        }
+    }
+
+    @Override
     protected void write(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
         super.write(compound, registries, clientPacket);
         compound.putInt("Width", width);
+        compound.putFloat("MultiblockObstructionEfficiency", multiblockObstructionEfficiency);
         compound.putDouble("LastConsumedMbPerTick", lastConsumedMbPerTick);
         compound.putDouble("LastOxidizerConsumedMbPerTick", lastOxidizerConsumedMbPerTick);
         compound.putDouble("FuelDrainAccumulator", fuelDrainAccumulator);
@@ -1375,25 +1548,17 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
     protected void read(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
         super.read(compound, registries, clientPacket);
         width = Math.max(1, compound.getInt("Width"));
+        if (!clientPacket && compound.contains("SchematicWidth")) {
+            schematicWidth = compound.getInt("SchematicWidth");
+        }
+        multiblockObstructionEfficiency = compound.contains("MultiblockObstructionEfficiency")
+            ? Math.clamp(compound.getFloat("MultiblockObstructionEfficiency"), 0.0f, 1.0f)
+            : super.calculateObstructionEffect();
         lastConsumedMbPerTick = compound.getDouble("LastConsumedMbPerTick");
         lastOxidizerConsumedMbPerTick = compound.getDouble("LastOxidizerConsumedMbPerTick");
         fuelDrainAccumulator = compound.getDouble("FuelDrainAccumulator");
         oxidizerDrainAccumulator = compound.getDouble("OxidizerDrainAccumulator");
         pendingFuelDemandTicks = compound.getDouble("PendingFuelDemandTicks");
-
-        // Update capacity before loading fluid to avoid truncation
-        if (isController() && isMultiblock()) {
-            int cap = getBaseTankCapacityMb() * width * width * width;
-            if (tank != null) tank.getPrimaryHandler().setCapacity(cap);
-            if (oxidizerTank != null) oxidizerTank.getPrimaryHandler().setCapacity(cap);
-        }
-
-        if (tank != null && compound.contains("FuelTankSync")) {
-            tank.getPrimaryHandler().setFluid(FluidStack.parseOptional(registries, compound.getCompound("FuelTankSync")));
-        }
-        if (oxidizerTank != null && compound.contains("OxidizerTankSync")) {
-            oxidizerTank.getPrimaryHandler().setFluid(FluidStack.parseOptional(registries, compound.getCompound("OxidizerTankSync")));
-        }
 
         if (compound.contains("ControllerOffX")) {
             controllerPos = worldPosition.offset(
@@ -1403,12 +1568,27 @@ public class ThrusterBlockEntity extends AbstractThrusterBlockEntity {
         } else {
             controllerPos = null;
         }
+
+        int cap = getBaseTankCapacityMb() * (isController() ? width * width * width : 1);
+        if (tank != null) tank.getPrimaryHandler().setCapacity(cap);
+        if (oxidizerTank != null) oxidizerTank.getPrimaryHandler().setCapacity(cap);
+
+        if (tank != null && compound.contains("FuelTankSync")) {
+            tank.getPrimaryHandler().setFluid(FluidStack.parseOptional(registries, compound.getCompound("FuelTankSync")));
+        }
+        if (oxidizerTank != null && compound.contains("OxidizerTankSync")) {
+            oxidizerTank.getPrimaryHandler().setFluid(FluidStack.parseOptional(registries, compound.getCompound("OxidizerTankSync")));
+        }
+
         updateConnectivity = compound.getBoolean("UpdateConnectivity") || !compound.contains("Width");
+        aggregatedRedstoneDirty = true;
+        if (level != null) markControllerRedstoneDirty();
         if (!clientPacket) {
             // Create schematics place the copied blockstates before all block entities.
             // Defer topology validation until the complete placement has settled.
             disassemblyCooldown = DISASSEMBLY_GRACE_TICKS;
             reconcileLoadedTopology = true;
+            if (level != null) invalidateCapabilities();
         }
     }
 

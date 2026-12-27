@@ -1,6 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.registries;
 
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
+import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.assemblerstick.item.ModItems;
 import dev.simulated_team.simulated.client.sections.SimulatedSection;
 import dev.simulated_team.simulated.index.SimResourceManagers;
@@ -27,12 +28,12 @@ import java.util.function.Supplier;
 public class PropulsionCreativeTab {
     public static final ResourceLocation MAIN_SECTION = ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "propulsion_main");
     public static final ResourceLocation TOOLS_SECTION = ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "propulsion_tools");
-    public static final List<ResourceLocation> SECTIONS = List.of(MAIN_SECTION, TOOLS_SECTION);
+    public static final List<ResourceLocation> SECTIONS = new java.util.concurrent.CopyOnWriteArrayList<>(List.of(MAIN_SECTION, TOOLS_SECTION));
     public static final Map<ResourceLocation, Integer> SECTION_ROWS = new HashMap<>();
 
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(BuiltInRegistries.CREATIVE_MODE_TAB, CreatePropulsion.ID);
-    private static final List<Supplier<Item>> TAB_ITEMS = new ArrayList<>();
+    private static final List<Supplier<Item>> TAB_ITEMS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public static final CreativeModeTab TAB = CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.createpropulsion.base"))
@@ -61,44 +62,73 @@ public class PropulsionCreativeTab {
         registerSectionItem(MAIN_SECTION, "creative_vector_thruster", () -> PropulsionBlocks.CREATIVE_VECTOR_THRUSTER_BLOCK.get().asItem());
         registerSectionItem(MAIN_SECTION, "liquid_vector_thruster", () -> PropulsionBlocks.LIQUID_VECTOR_THRUSTER_BLOCK.get().asItem());
         registerSectionItem(MAIN_SECTION, "solid_fuel_thruster", () -> PropulsionBlocks.SOLID_FUEL_THRUSTER_BLOCK.get().asItem());
+
         registerSectionItem(MAIN_SECTION, "redstone_transmission", () -> PropulsionBlocks.REDSTONE_TRANSMISSION_BLOCK.get().asItem());
         registerSectionItem(MAIN_SECTION, "redstone_converter", () -> PropulsionBlocks.REDSTONE_CONVERTER_BLOCK.get().asItem());
-        registerSectionItem(MAIN_SECTION, "turpentine_bucket", () -> PropulsionItems.TURPENTINE_BUCKET.get());
-        registerSectionItem(MAIN_SECTION, "pine_resin", () -> PropulsionItems.PINE_RESIN.get());
-        //registerSectionItem(MAIN_SECTION, "wing", () -> PropulsionBlocks.WING_BLOCK.get().asItem());
-        //registerSectionItem(MAIN_SECTION, "symmetric_wing", () -> PropulsionBlocks.SYMMETRIC_WING_BLOCK.get().asItem());
-        registerSectionItem(MAIN_SECTION, "symmetric_copycat_wing", () -> PropulsionBlocks.SYMMETRIC_COPYCAT_WING.get().asItem());
-        //registerSectionItem(MAIN_SECTION, "tempered_wing", () -> PropulsionBlocks.TEMPERED_WING_BLOCK.get().asItem());
-        registerSectionItem(MAIN_SECTION, "copycat_wing", () -> PropulsionBlocks.COPYCAT_WING.get().asItem());
         registerSectionItem(MAIN_SECTION, "solid_burner", () -> PropulsionBlocks.SOLID_BURNER.get().asItem());
         registerSectionItem(MAIN_SECTION, "liquid_burner", () -> PropulsionBlocks.LIQUID_BURNER.get().asItem());
         registerSectionItem(MAIN_SECTION, "stirling_engine", () -> PropulsionBlocks.STIRLING_ENGINE_BLOCK.get().asItem());
-        registerSectionItem(MAIN_SECTION, "tilt_adapter", () -> PropulsionBlocks.TILT_ADAPTER_BLOCK.get().asItem());
-        registerSectionItem(MAIN_SECTION, "advanced_tilt_adapter", () -> PropulsionBlocks.ADVANCED_TILT_ADAPTER_BLOCK.get().asItem());
+        registerSectionItem(MAIN_SECTION, "coral_generator", () -> PropulsionBlocks.CORAL_GENERATOR.get().asItem());
+        registerSectionItem(MAIN_SECTION, "hydropump", () -> PropulsionBlocks.HYDROPUMP.get().asItem());
+        registerSectionItem(MAIN_SECTION, "platinum_fluid_tank", () -> PropulsionBlocks.PLATINUM_FLUID_TANK.get().asItem());
+        registerSectionItem(MAIN_SECTION, "platinum_pipe", () -> PropulsionBlocks.PLATINUM_PIPE.get().asItem());
+        registerSectionItem(MAIN_SECTION, "platinum_fluid_vessel", () -> PropulsionBlocks.PLATINUM_FLUID_VESSEL.get().asItem());
+        registerSectionItem(MAIN_SECTION, "cable", () -> PropulsionBlocks.FE_CABLE.get().asItem());
+        registerSectionItem(MAIN_SECTION, "cable_relay", () -> PropulsionBlocks.CABLE_RELAY.get().asItem());
+        registerSectionItem(MAIN_SECTION, "lidar", () -> PropulsionBlocks.LIDAR.get().asItem());
+        registerSectionItem(MAIN_SECTION, "symmetric_copycat_wing", () -> PropulsionBlocks.SYMMETRIC_COPYCAT_WING.get().asItem());
+        registerSectionItem(MAIN_SECTION, "copycat_wing", () -> PropulsionBlocks.COPYCAT_WING.get().asItem());
+
         registerSectionItem(MAIN_SECTION, "platinum_ore", () -> PropulsionBlocks.PLATINUM_ORE.get().asItem());
         registerSectionItem(MAIN_SECTION, "deepslate_platinum_ore", () -> PropulsionBlocks.DEEPSLATE_PLATINUM_ORE.get().asItem());
         registerSectionItem(MAIN_SECTION, "platinum_block", () -> PropulsionBlocks.PLATINUM_BLOCK.get().asItem());
         registerSectionItem(MAIN_SECTION, "raw_platinum_block", () -> PropulsionBlocks.RAW_PLATINUM_BLOCK.get().asItem());
         registerSectionItem(MAIN_SECTION, "platinum_casing", () -> PropulsionBlocks.PLATINUM_CASING.get().asItem());
-        registerSectionItem(MAIN_SECTION, "platinum_fluid_tank", () -> PropulsionBlocks.PLATINUM_FLUID_TANK.get().asItem());
-        registerSectionItem(MAIN_SECTION, "platinum_fluid_vessel", () -> PropulsionBlocks.PLATINUM_FLUID_VESSEL.get().asItem());
-        registerSectionItem(MAIN_SECTION, "coral_generator", () -> PropulsionBlocks.CORAL_GENERATOR.get().asItem());
+        registerSectionItem(MAIN_SECTION, "striped_platinum_casing", () -> PropulsionBlocks.STRIPED_PLATINUM_CASING.get().asItem());
+        registerSectionItem(MAIN_SECTION, "barred_platinum_casing", () -> PropulsionBlocks.BARRED_PLATINUM_CASING.get().asItem());
+        registerSectionItem(MAIN_SECTION, "reinforced_platinum_casing", () -> PropulsionBlocks.REINFORCED_PLATINUM_CASING.get().asItem());
+
         registerSectionItem(MAIN_SECTION, "platinum_ingot", () -> PropulsionItems.PLATINUM_INGOT.get());
         registerSectionItem(MAIN_SECTION, "platinum_nugget", () -> PropulsionItems.PLATINUM_NUGGET.get());
         registerSectionItem(MAIN_SECTION, "platinum_sheet", () -> PropulsionItems.PLATINUM_SHEET.get());
         registerSectionItem(MAIN_SECTION, "raw_platinum", () -> PropulsionItems.RAW_PLATINUM.get());
-        registerSectionItem(MAIN_SECTION, "coral_bucket", () -> PropulsionItems.CORAL_BUCKET.get());
-        registerSectionItem(MAIN_SECTION, "oxidizer_bucket", () -> PropulsionItems.OXIDIZER_BUCKET.get());
-        registerSectionItem(MAIN_SECTION, "cable", () -> PropulsionBlocks.FE_CABLE.get().asItem());
-        registerSectionItem(MAIN_SECTION, "cable_relay", () -> PropulsionBlocks.CABLE_RELAY.get().asItem());
+        registerSectionItem(MAIN_SECTION, "crushed_raw_platinum", () -> PropulsionItems.CRUSHED_RAW_PLATINUM.get());
+        registerSectionItem(MAIN_SECTION, "pine_resin", () -> PropulsionItems.PINE_RESIN.get());
 
-        registerSectionItem(TOOLS_SECTION, "assembler_stick", () -> ModItems.ASSEMBLER_STICK.get());
+        registerSectionItem(MAIN_SECTION, "hush_kit", () -> PropulsionItems.HUSH_KIT.get());
+        registerSectionItem(MAIN_SECTION, "vector_core", () -> PropulsionItems.VECTOR_CORE.get());
+
+        registerSectionItem(MAIN_SECTION, "turpentine_bucket", () -> PropulsionItems.TURPENTINE_BUCKET.get());
+        registerSectionItem(MAIN_SECTION, "coral_bucket", () -> PropulsionItems.CORAL_BUCKET.get());
+        registerSectionItem(MAIN_SECTION, "hydrazine_bucket", () -> PropulsionItems.HYDRAZINE_BUCKET.get());
+        registerSectionItem(MAIN_SECTION, "oxidizer_bucket", () -> PropulsionItems.OXIDIZER_BUCKET.get());
+        //registerSectionItem(MAIN_SECTION, "wing", () -> PropulsionBlocks.WING_BLOCK.get().asItem());
+        //registerSectionItem(MAIN_SECTION, "symmetric_wing", () -> PropulsionBlocks.SYMMETRIC_WING_BLOCK.get().asItem());
+        //registerSectionItem(MAIN_SECTION, "tempered_wing", () -> PropulsionBlocks.TEMPERED_WING_BLOCK.get().asItem());
+
+        registerSectionItem(TOOLS_SECTION, "creative_tool", () -> ModItems.CREATIVE_TOOL.get());
         registerSectionItem(TOOLS_SECTION, "auto_glue", () -> ModItems.AUTO_GLUE.get());
-        registerSectionItem(TOOLS_SECTION, "glued_contraption_mover", () -> ModItems.GLUED_CONTRAPTION_MOVER.get());
-        registerSectionItem(TOOLS_SECTION, "glued_contraption_cloner", () -> ModItems.GLUED_CONTRAPTION_CLONER.get());
-        registerSectionItem(TOOLS_SECTION, "contraption_remover", () -> ModItems.CONTRAPTION_REMOVER.get());
+        //registerSectionItem(TOOLS_SECTION, "toolgun", () -> PropulsionItems.TOOLGUN.get());
+        registerSectionItem(TOOLS_SECTION, "super_bucket", () -> PropulsionItems.SUPER_BUCKET.get());
 
         sectionsInitialized = true;
+    }
+
+    private static final List<java.util.function.Predicate<ResourceLocation>> ITEM_FILTERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addItemFilter(java.util.function.Predicate<ResourceLocation> filter) {
+        ITEM_FILTERS.add(filter);
+    }
+
+    public static void addSection(ResourceLocation sectionId) {
+        if (!SECTIONS.contains(sectionId)) {
+            SECTIONS.add(sectionId);
+        }
+    }
+
+    public static void addItem(ResourceLocation sectionId, ResourceLocation itemId, Supplier<Item> itemSupplier) {
+        TAB_ITEMS.add(itemSupplier);
+        SimulatedRegistrate.ITEM_TO_SECTION.put(itemId, sectionId);
     }
 
     private static void registerSectionItem(ResourceLocation sectionId, String itemPath, Supplier<Item> itemSupplier) {
@@ -112,6 +142,9 @@ public class PropulsionCreativeTab {
         for (Supplier<Item> itemSupplier : TAB_ITEMS) {
             Item item = itemSupplier.get();
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+            if (!PropulsionConfig.isItemEnabled(itemId) || ITEM_FILTERS.stream().anyMatch(f -> !f.test(itemId))) {
+                continue;
+            }
             ResourceLocation sectionId = SimulatedRegistrate.ITEM_TO_SECTION.get(itemId);
             if (sectionId == null || !SECTIONS.contains(sectionId)) {
                 continue;

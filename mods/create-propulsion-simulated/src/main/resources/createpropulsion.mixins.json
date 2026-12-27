@@ -6,13 +6,22 @@
     "refmap": "createpropulsion.refmap.json",
     "plugin": "dev.propulsionteam.propulsionsimulated.mixin.plugin.PropulsionMixinPlugin",
     "mixins": [
+        "AerodynamicPlotMixin",
         "BasinBlockEntityMixin",
         "BearingContraptionMixin",
+        "ComputerCraftMethodSupplierMixin",
         "CreativeModeTabMixin",
         "FluidShellProjectileMixin",
-        "SchematicPlacePacketMixin"
+        "FluidNetworkMixin",
+        "ReloadableServerResourcesMixin",
+        "RedstoneLinkNetworkHandlerMixin",
+        "VelocitySensorBlockEntityMixin",
+        "VelocitySensorDisplaySourceMixin"
     ],
     "client": [
+        "client.AerodynamicPlotMixin",
+        "client.LinkedControllerClientHandlerMixin",
+        "client.ParticleTrackingAccessor",
         "client.CreativeModeInventoryScreenMixin",
         "client.SimulatedCreativeTabMixin"
     ],

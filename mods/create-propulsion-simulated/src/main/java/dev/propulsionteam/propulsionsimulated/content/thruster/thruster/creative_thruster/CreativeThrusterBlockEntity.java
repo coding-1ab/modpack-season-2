@@ -37,11 +37,13 @@ import javax.annotation.Nullable;
 
 public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
     public static final int MAX_WIDTH = 3;
-    @Nullable
-    protected BlockPos controllerPos;
     protected boolean updateConnectivity = true;
     private static final int DISASSEMBLY_GRACE_TICKS = 5;
     private int disassemblyCooldown = 0;
+    private int schematicWidth = 0;
+    private static final int FORMED_CUBE_VALIDATION_INTERVAL_TICKS = 20;
+    private int cachedAggregatedRedstone = 0;
+    private boolean aggregatedRedstoneDirty = true;
     private CreativeThrusterPowerScrollValueBehaviour powerBehaviour;
 
     public enum PlumeType {
@@ -101,7 +103,7 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
         float thrust = 0;
         float currentPower = getEffectiveThrottle();
         if (currentPower > 0) {
-            float baseThrustPn = (float) (getConfiguredTargetThrustKn() * getThrustUnitsPerKn());
+            float baseThrustPn = (float) (getConfiguredTargetThrustKn() * getThrustUnitsPerPn());
             baseThrustPn *= (float) calculateAtmosphericFactor();
             thrust = currentPower * baseThrustPn;
         }
@@ -130,20 +132,30 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
     }
 
     private int getAggregatedRedstone() {
+        if (!aggregatedRedstoneDirty) return cachedAggregatedRedstone;
+        aggregatedRedstoneDirty = false;
         int max = redstoneInput;
-        if (level == null) return max;
+        if (level == null) {
+            aggregatedRedstoneDirty = true;
+            return max;
+        }
+        boolean complete = true;
         BlockPos origin = worldPosition;
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < width; y++) {
                 for (int z = 0; z < width; z++) {
                     if (x == 0 && y == 0 && z == 0) continue;
                     BlockEntity be = SimulatedThrustAdapter.getBlockEntitySafe(level, origin.offset(x, y, z));
-                    if (be instanceof CreativeThrusterBlockEntity t && t.redstoneInput > max) {
-                        max = t.redstoneInput;
+                    if (be instanceof CreativeThrusterBlockEntity t) {
+                        if (t.redstoneInput > max) max = t.redstoneInput;
+                    } else {
+                        complete = false;
                     }
                 }
             }
         }
+        cachedAggregatedRedstone = max;
+        if (!complete) aggregatedRedstoneDirty = true;
         return max;
     }
 
@@ -151,6 +163,7 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
     public void setRedstoneInput(int power) {
         if (this.redstoneInput == power) return;
         this.redstoneInput = power;
+        aggregatedRedstoneDirty = true;
         if (controlMode == ControlMode.NORMAL) {
             dirtyThrust();
             notifyUpdate();
@@ -158,6 +171,7 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
         if (isMultiblock() && !isController()) {
             CreativeThrusterBlockEntity ctrl = getControllerBE();
             if (ctrl != null) {
+                ctrl.aggregatedRedstoneDirty = true;
                 ctrl.dirtyThrust();
                 ctrl.notifyUpdate();
             }
@@ -180,7 +194,8 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
         if (isController() && isMultiblock()) {
             if (disassemblyCooldown > 0) {
                 disassemblyCooldown--;
-            } else if (!SimulatedThrustAdapter.isOutsideWorldBuildHeight(level, worldPosition)) {
+            } else if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), FORMED_CUBE_VALIDATION_INTERVAL_TICKS) == 0
+                    && !SimulatedThrustAdapter.isOutsideWorldBuildHeight(level, worldPosition)) {
                 Direction facing = getFacing();
                 if (!isValidFormedCube(worldPosition, width, facing)) {
                     disassembleMulti();
@@ -198,6 +213,35 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
 
     public boolean isMultiblock() {
         return width > 1;
+    }
+
+    @Override
+    public void setDigitalInput(float power) {
+        CreativeThrusterBlockEntity ctrl = getControllerBE();
+        if (ctrl != null && ctrl != this) {
+            ctrl.setDigitalInput(power);
+            return;
+        }
+        super.setDigitalInput(power);
+    }
+
+    @Override
+    public void setControlMode(ControlMode mode) {
+        CreativeThrusterBlockEntity ctrl = getControllerBE();
+        if (ctrl != null && ctrl != this) {
+            ctrl.setControlMode(mode);
+            return;
+        }
+        super.setControlMode(mode);
+    }
+
+    @Override
+    public double getMaxThrustPn() {
+        CreativeThrusterBlockEntity ctrl = getControllerBE();
+        if (ctrl != null && ctrl != this) {
+            return ctrl.getMaxThrustPn();
+        }
+        return super.getMaxThrustPn();
     }
 
     @Override
@@ -257,7 +301,9 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
             return;
         }
         Direction facing = getBlockState().getValue(AbstractThrusterBlock.FACING);
-        for (int size = MAX_WIDTH; size >= 2; size--) {
+        int maxSize = schematicWidth > 1 ? Math.min(schematicWidth, MAX_WIDTH) : MAX_WIDTH;
+        schematicWidth = 0;
+        for (int size = maxSize; size >= 2; size--) {
             BlockPos origin = findCubeOrigin(size, facing);
             if (origin != null) {
                 formMulti(origin, size, facing);
@@ -336,6 +382,7 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     t.controllerPos = t == controller ? null : origin;
                     t.width = size;
                     t.isThrustDirty = true;
+                    t.aggregatedRedstoneDirty = true;
                     BlockState liveState = SimulatedThrustAdapter.getBlockStateSafe(level, pos);
                     if (liveState.hasProperty(ThrusterBlock.MULTIBLOCK) && !liveState.getValue(ThrusterBlock.MULTIBLOCK)) {
                         level.setBlock(pos, liveState.setValue(ThrusterBlock.MULTIBLOCK, true), Block.UPDATE_CLIENTS);
@@ -358,10 +405,12 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
                     BlockPos pos = origin.offset(x, y, z);
                     BlockEntity be = SimulatedThrustAdapter.getBlockEntitySafe(level, pos);
                     if (!(be instanceof CreativeThrusterBlockEntity t)) continue;
+                    if (t != this && !origin.equals(t.controllerPos)) continue;
                     t.controllerPos = null;
                     t.width = 1;
                     t.updateConnectivity = true;
                     t.isThrustDirty = true;
+                    t.aggregatedRedstoneDirty = true;
                     t.getThrusterData().setThrust(0);
                     BlockState liveState = SimulatedThrustAdapter.getBlockStateSafe(level, pos);
                     if (liveState.hasProperty(ThrusterBlock.MULTIBLOCK) && liveState.getValue(ThrusterBlock.MULTIBLOCK)) {
@@ -409,6 +458,21 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
     @Override
     public void calculateObstruction(Level level, BlockPos pos, Direction forwardDirection) {
         this.emptyBlocks = PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
+    }
+
+    @Override
+    protected float calculateObstructionEffect() {
+        return 1.0f;
+    }
+
+    @Override
+    public int getEmptyBlocks() {
+        return PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
+    }
+
+    @Override
+    public int getUnobstructedBlocks() {
+        return getEmptyBlocks();
     }
 
     // Particles
@@ -588,6 +652,15 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
     // NBT
 
     @Override
+    public void writeSafe(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeSafe(compound, registries);
+        compound.putInt("plumeType", plumeType.ordinal());
+        if (isMultiblock()) {
+            compound.putInt("SchematicWidth", width);
+        }
+    }
+
+    @Override
     protected void write(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries,
             boolean clientPacket) {
         super.write(compound, registries, clientPacket);
@@ -607,7 +680,11 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
     protected void read(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries,
             boolean clientPacket) {
         super.read(compound, registries, clientPacket);
-        width = Math.max(1, compound.getInt("Width"));
+        emptyBlocks = getEmptyBlocks();
+        width =Math.max(1, compound.getInt("Width"));
+        if (!clientPacket && compound.contains("SchematicWidth")) {
+            schematicWidth = compound.getInt("SchematicWidth");
+        }
         if (compound.contains("plumeType")) {
             int idx = compound.getInt("plumeType");
             plumeType = PlumeType.values()[Mth.clamp(idx, 0, PlumeType.values().length - 1)];
@@ -623,14 +700,20 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
         // Always retry connectivity on load for standalone blocks so existing placements can unify.
         boolean savedConnectivity = compound.getBoolean("UpdateConnectivity");
         updateConnectivity = width <= 1 || !compound.contains("UpdateConnectivity") || savedConnectivity;
+        aggregatedRedstoneDirty = true;
+        if (level != null && isMultiblock() && !isController()) {
+            CreativeThrusterBlockEntity ctrl = getControllerBE();
+            if (ctrl != null) ctrl.aggregatedRedstoneDirty = true;
+        }
     }
 
     @Override
     public AABB getRenderBoundingBox() {
         if (isController() && isMultiblock()) {
+            double extra = 32.0d;
             return new AABB(
-                    worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                    worldPosition.getX() + width, worldPosition.getY() + width, worldPosition.getZ() + width);
+                    worldPosition.getX() - extra, worldPosition.getY() - extra, worldPosition.getZ() - extra,
+                    worldPosition.getX() + width + extra, worldPosition.getY() + width + extra, worldPosition.getZ() + width + extra);
         }
         return super.getRenderBoundingBox();
     }
@@ -638,6 +721,7 @@ public class CreativeThrusterBlockEntity extends AbstractThrusterBlockEntity {
     @Override
     public void afterMove(ServerLevel oldLevel, ServerLevel newLevel, BlockState state, BlockPos oldPos, BlockPos newPos) {
         super.afterMove(oldLevel, newLevel, state, oldPos, newPos);
+        aggregatedRedstoneDirty = true;
         if (isMultiblock()) {
             width = 1;
             controllerPos = null;

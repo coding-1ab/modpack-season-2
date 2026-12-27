@@ -8,10 +8,14 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class PropulsionPackets {
-    private static final String NETWORK_PROTOCOL_VERSION = "2";
+    private static final String NETWORK_PROTOCOL_VERSION = "11";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(NETWORK_PROTOCOL_VERSION);
+        registrar.playToClient(ToolSelectionPacket.TYPE, ToolSelectionPacket.STREAM_CODEC, ToolSelectionPacket::handle);
+        registrar.playToClient(SonicBoomPacket.TYPE, SonicBoomPacket.STREAM_CODEC, SonicBoomPacket::handle);
+        registrar.playToClient(GForceStatePacket.TYPE, GForceStatePacket.STREAM_CODEC, GForceStatePacket::handle);
+        registrar.playToClient(ShockConePacket.TYPE, ShockConePacket.STREAM_CODEC, ShockConePacket::handle);
         registrar.playToClient(
             SyncThrusterFuelsPacket.TYPE,
             SyncThrusterFuelsPacket.STREAM_CODEC,
@@ -21,6 +25,36 @@ public class PropulsionPackets {
             SyncSolidThrusterFuelsPacket.TYPE,
             SyncSolidThrusterFuelsPacket.STREAM_CODEC,
             (payload, context) -> payload.handle()
+        );
+        registrar.playToServer(
+            PlumeRenderModePacket.TYPE,
+            PlumeRenderModePacket.STREAM_CODEC,
+            PlumeRenderModePacket::handle
+        );
+        registrar.playToServer(
+            LidarDebugViewPacket.TYPE,
+            LidarDebugViewPacket.STREAM_CODEC,
+            LidarDebugViewPacket::handle
+        );
+        registrar.playToServer(
+            LidarSettingsPacket.TYPE,
+            LidarSettingsPacket.STREAM_CODEC,
+            LidarSettingsPacket::handle
+        );
+        registrar.playToServer(
+            ActivationLinkApplyPacket.TYPE,
+            ActivationLinkApplyPacket.STREAM_CODEC,
+            ActivationLinkApplyPacket::handle
+        );
+        registrar.playToClient(
+            LidarDebugPacket.TYPE,
+            LidarDebugPacket.STREAM_CODEC,
+            LidarDebugPacket::handle
+        );
+        registrar.playToClient(
+            SunDebugPacket.TYPE,
+            SunDebugPacket.STREAM_CODEC,
+            SunDebugPacket::handle
         );
     }
 

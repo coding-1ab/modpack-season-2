@@ -1,12 +1,11 @@
 package dev.propulsionteam.propulsionsimulated.compat.computercraft;
 
+import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
-import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity.ControlMode;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import dev.propulsionteam.propulsionsimulated.content.thruster.PropulsionCoreBehaviour;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +25,36 @@ public abstract class ThrusterPeripheralBase<T extends AbstractThrusterBlockEnti
 
     protected ThrusterPeripheralBase(T blockEntity) {
         this.blockEntity = blockEntity;
+    }
+
+    @LuaFunction(mainThread = true)
+    public final void setThrustPN(double thrustPn) {
+        ThrusterComputerHelpers.setThrustPn(blockEntity, thrustPn * PropulsionConfig.getThrustUnitsPerPnOrDefault());
+    }
+
+    @LuaFunction(mainThread = true)
+    public final boolean toggleVectorCore() {
+        return PropulsionCoreBehaviour.toggle(blockEntity);
+    }
+
+    @LuaFunction(mainThread = true)
+    public final boolean setVectorCoreEnabled(boolean enabled) {
+        return PropulsionCoreBehaviour.setEnabled(blockEntity, enabled);
+    }
+
+    @LuaFunction(mainThread = true)
+    public final boolean isVectorCoreEnabled() {
+        return PropulsionCoreBehaviour.isActive(blockEntity);
+    }
+
+    @LuaFunction(mainThread = true)
+    public final double getMaxThrustPN() {
+        return ThrusterComputerHelpers.toDisplayed(blockEntity.getMaxThrustPn());
+    }
+
+    @LuaFunction(mainThread = true)
+    public final double getObstructionEfficiency() {
+        return blockEntity.getObstructionEfficiency();
     }
 
     @Override
@@ -58,11 +87,7 @@ public abstract class ThrusterPeripheralBase<T extends AbstractThrusterBlockEnti
     }
 
     private void scheduleAttachmentState(boolean attached) {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) {
-            return;
-        }
-        server.execute(() -> applyAttachmentState(attached));
+        ServerThreadTasks.queue(() -> applyAttachmentState(attached));
     }
 
     private void applyAttachmentState(boolean requestedAttached) {
@@ -76,15 +101,8 @@ public abstract class ThrusterPeripheralBase<T extends AbstractThrusterBlockEnti
         if (blockEntity.computerBehaviour != null) {
             blockEntity.computerBehaviour.setHasAttachedComputer(attached);
         }
-        if (attached) {
-            return;
+        if (!attached) {
+            ThrusterComputerHelpers.returnToRedstone(blockEntity);
         }
-
-        Level level = blockEntity.getLevel();
-        blockEntity.setDigitalInput(0.0f);
-        if (level != null) {
-            blockEntity.setRedstoneInput(level.getBestNeighborSignal(blockEntity.getBlockPos()));
-        }
-        blockEntity.setControlMode(ControlMode.NORMAL);
     }
 }

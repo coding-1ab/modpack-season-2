@@ -27,6 +27,12 @@ public class PropulsionDebug {
         if (route == MainDebugRoute.THRUSTER) {
             return PropulsionConfig.CLIENT_SPEC.isLoaded() && PropulsionConfig.DEBUG_THRUSTER.get();
         }
+        if (route == MainDebugRoute.LIDAR) {
+            return PropulsionConfig.CLIENT_SPEC.isLoaded() && PropulsionConfig.DEBUG_LIDAR.get();
+        }
+        if (route == MainDebugRoute.AERODYNAMICS) {
+            return PropulsionConfig.CLIENT_SPEC.isLoaded() && PropulsionConfig.DEBUG_AERODYNAMICS.get();
+        }
         return activeDebugStates.getOrDefault(route, false);
     }
 

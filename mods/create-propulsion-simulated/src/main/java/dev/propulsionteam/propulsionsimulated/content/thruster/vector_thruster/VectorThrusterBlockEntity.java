@@ -1,6 +1,9 @@
 package dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster;
 
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.propulsionteam.propulsionsimulated.particles.ion.IonParticleData;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.BlockPos;
@@ -28,7 +31,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3d;
 
 public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
-    public static final float MAX_VISUAL_TILT_DEGREES = 30.0f;
     private static final float TWEEN_SPEED = 0.2f;
 
     public VectorRedstoneLinkBehaviour westLink;
@@ -41,14 +43,22 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
     private float downSignal;
     private float upSignal;
 
-    private float targetVectorX;
-    private float targetVectorY;
-    private float currentVectorX;
-    private float currentVectorY;
+    private volatile float targetVectorX;
+    private volatile float targetVectorY;
+    private volatile float currentVectorX;
+    private volatile float currentVectorY;
     private float prevVectorX;
     private float prevVectorY;
+    private float receivedVectorX;
+    private float receivedVectorY;
+    private double maxVectorAngle = 30.0d;
     private float obstructionEfficiency = 1.0f;
     private boolean clientInitialized = false;
+    protected boolean vectorObstructionDirty;
+    private boolean syncPending;
+    private long lastSyncTick = Long.MIN_VALUE / 2;
+    private float syncedVectorX;
+    private float syncedVectorY;
 
     // Flap animation: 0 = idle (wide), 1 = full throttle (narrow)
     private float targetFlapProgress;
@@ -145,6 +155,15 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
         return Mth.lerp(partialTick, prevVectorY, currentVectorY);
     }
 
+    public Vector3d getInterpolatedVectorDirection(float partialTick) {
+        return VectorThrusterControlMath.interpolateDirection(prevVectorX, prevVectorY, currentVectorX, currentVectorY,
+                getMaxVectorAngle(), partialTick);
+    }
+
+    public double getMaxVectorAngle() {
+        return level != null && level.isClientSide ? maxVectorAngle : PropulsionConfig.VECTOR_THRUSTER_MAX_ANGLE.get();
+    }
+
     public float getInterpolatedFlapProgress(float partialTick) {
         return Mth.lerp(partialTick, prevFlapProgress, currentFlapProgress);
     }
@@ -160,11 +179,48 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
      * quantizing ComputerCraft coordinates to redstone levels.
      */
     public void setVectorCoordinates(float x, float y) {
-        westSignal = VectorThrusterControlMath.positiveSignal(x);
-        eastSignal = VectorThrusterControlMath.negativeSignal(x);
-        downSignal = VectorThrusterControlMath.positiveSignal(y);
-        upSignal = VectorThrusterControlMath.negativeSignal(y);
+        float west = VectorThrusterControlMath.positiveSignal(x);
+        float east = VectorThrusterControlMath.negativeSignal(x);
+        float down = VectorThrusterControlMath.positiveSignal(y);
+        float up = VectorThrusterControlMath.negativeSignal(y);
+        if (west == westSignal && east == eastSignal && down == downSignal && up == upSignal) return;
+        westSignal = west;
+        eastSignal = east;
+        downSignal = down;
+        upSignal = up;
         onVectorSignalChanged();
+    }
+
+    public VectorThrusterControlMath.Coordinates coordinatesForThrustDirection(org.joml.Vector3dc thrustDirection) {
+        double maxAngle = Math.toRadians(getMaxVectorAngle());
+        if (maxAngle <= 0.0d || thrustDirection.lengthSquared() < 1.0e-12) {
+            return new VectorThrusterControlMath.Coordinates(0.0f, 0.0f);
+        }
+        Vector3d forward = new Vector3d(getFacing().getStepX(), getFacing().getStepY(), getFacing().getStepZ()).normalize();
+        Vector3d right = gimbalRight(forward);
+        Vector3d up = new Vector3d(right).cross(forward).normalize();
+
+        Vector3d exhaust = new Vector3d(thrustDirection).normalize().negate();
+        double dx = exhaust.dot(right);
+        double dy = exhaust.dot(up);
+        double dz = -exhaust.dot(forward);
+        double sideways = Math.sqrt(dx * dx + dy * dy);
+        if (sideways < 1.0e-9) {
+            return new VectorThrusterControlMath.Coordinates(0.0f, 0.0f);
+        }
+        if (Math.atan2(sideways, dz) >= maxAngle) {
+            return new VectorThrusterControlMath.Coordinates(
+                VectorThrusterControlMath.clampCoordinate(dx / sideways),
+                VectorThrusterControlMath.clampCoordinate(dy / sideways));
+        }
+        double scale = 1.0d / (dz * Math.tan(maxAngle));
+        return new VectorThrusterControlMath.Coordinates(
+            VectorThrusterControlMath.clampCoordinate(dx * scale),
+            VectorThrusterControlMath.clampCoordinate(dy * scale));
+    }
+
+    public Vector3d thrustDirectionForCoordinates(float x, float y) {
+        return computeExhaustDirectionLocal(VectorThrusterControlMath.direction(x, y, getMaxVectorAngle())).negate();
     }
 
     /**
@@ -177,25 +233,63 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
     public void animateVectorForScene() {
         prevVectorX = currentVectorX;
         prevVectorY = currentVectorY;
-        currentVectorX = tweenTowards(currentVectorX, targetVectorX);
-        currentVectorY = tweenTowards(currentVectorY, targetVectorY);
+        advanceVector(0.05d);
+        receivedVectorX = currentVectorX;
+        receivedVectorY = currentVectorY;
     }
-
-    // -----------------------------------------------------------------------
 
     @Override
     public void tick() {
         updateMappedTargets();
-        prevVectorX = currentVectorX;
-        prevVectorY = currentVectorY;
-        currentVectorX = tweenTowards(currentVectorX, targetVectorX);
-        currentVectorY = tweenTowards(currentVectorY, targetVectorY);
+        trySync();
+        tickVector();
+        if (level != null && !level.isClientSide && maxVectorAngle != getMaxVectorAngle()) {
+            maxVectorAngle = getMaxVectorAngle();
+            vectorObstructionDirty = true;
+            isDirty = true;
+        }
+
+        if (level != null && !level.isClientSide && vectorObstructionDirty) {
+            calculateObstruction(level, worldPosition, getFacing());
+            vectorObstructionDirty = false;
+        }
 
         targetFlapProgress = (float) getThrottle();
         prevFlapProgress = currentFlapProgress;
         currentFlapProgress = tweenTowards(currentFlapProgress, targetFlapProgress);
 
         super.tick();
+    }
+
+    protected void tickVector() {
+        prevVectorX = currentVectorX;
+        prevVectorY = currentVectorY;
+        if (level != null && level.isClientSide) {
+            currentVectorX = receivedVectorX;
+            currentVectorY = receivedVectorY;
+        } else if (level != null && Sable.HELPER.getContaining(level, worldPosition) == null) {
+            advanceVector(0.05d);
+        }
+    }
+
+    protected void advanceVector(double deltaTime) {
+        var next = VectorThrusterControlMath.advance(currentVectorX, currentVectorY, targetVectorX, targetVectorY,
+                getMaxVectorAngle(), PropulsionConfig.VECTOR_THRUSTER_MAX_ANGULAR_VELOCITY.get(), deltaTime);
+        if (currentVectorX != next.x() || currentVectorY != next.y()) {
+            currentVectorX = next.x();
+            currentVectorY = next.y();
+            if (level != null && !level.isClientSide) {
+                vectorObstructionDirty = true;
+                setChanged();
+                isDirty = true;
+            }
+        }
+    }
+
+    @Override
+    public void sable$physicsTick(ServerSubLevel subLevel, RigidBodyHandle handle, double timeStep) {
+        advanceVector(timeStep);
+        super.sable$physicsTick(subLevel, handle, timeStep);
     }
 
     @Override
@@ -215,14 +309,16 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
     }
 
     private Vector3d computeExhaustDirectionLocal() {
-        Vector3d forward = new Vector3d(getFacing().getStepX(), getFacing().getStepY(), getFacing().getStepZ()).normalize();
-        Vector3d right = computeRight(forward);
-        Vector3d up = new Vector3d(right).cross(forward).normalize();
-        double tiltScale = Math.tan(Math.toRadians(MAX_VISUAL_TILT_DEGREES));
+        return computeExhaustDirectionLocal(VectorThrusterControlMath.direction(currentVectorX, currentVectorY, getMaxVectorAngle()));
+    }
 
-        Vector3d exhaust = new Vector3d(forward).negate()
-                .fma(currentVectorX * tiltScale, right)
-                .fma(currentVectorY * tiltScale, up);
+    private Vector3d computeExhaustDirectionLocal(Vector3d direction) {
+        Vector3d forward = new Vector3d(getFacing().getStepX(), getFacing().getStepY(), getFacing().getStepZ()).normalize();
+        Vector3d right = gimbalRight(forward);
+        Vector3d up = new Vector3d(right).cross(forward).normalize();
+        Vector3d exhaust = new Vector3d(forward).mul(-direction.z)
+                .fma(direction.x, right)
+                .fma(direction.y, up);
 
         if (exhaust.lengthSquared() < 1e-8) {
             exhaust.set(forward).negate();
@@ -230,6 +326,17 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
             exhaust.normalize();
         }
         return exhaust;
+    }
+
+    @Override
+    public Vec3 getRenderExhaustDirectionLocal(float partialTicks) {
+        Vector3d exhaust = computeExhaustDirectionLocal(getInterpolatedVectorDirection(partialTicks));
+        return new Vec3(exhaust.x, exhaust.y, exhaust.z);
+    }
+
+    @Override
+    public Vec3 getRenderNozzlePositionLocal(float partialTicks) {
+        return getLocalNozzlePosition(worldPosition, getRenderExhaustDirectionLocal(partialTicks), getNozzleOffsetFromCenter());
     }
 
     @Override
@@ -245,24 +352,49 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
                 .fma(7.0d / 16.0d, forward);
 
         Vector3d exhaust = new Vector3d(localExhaustDirection.x, localExhaustDirection.y, localExhaustDirection.z);
-        double tiltScale = Math.tan(Math.toRadians(MAX_VISUAL_TILT_DEGREES));
-        double yawRad = Math.toRadians(Mth.clamp((float) (exhaust.dot(right) / tiltScale), -1f, 1f) * MAX_VISUAL_TILT_DEGREES);
-        double pitchRad = Math.toRadians(-Mth.clamp((float) (exhaust.dot(up) / tiltScale), -1f, 1f) * MAX_VISUAL_TILT_DEGREES);
+        double yawRad = Math.atan2(exhaust.dot(right), -exhaust.dot(forward));
+        double pitchRad = -Math.asin(Math.clamp(exhaust.dot(up), -1.0d, 1.0d));
 
         Vector3d neutralNozzle = new Vector3d(center).fma(-nozzleOffset, forward);
         Vector3d relative = neutralNozzle.sub(pivot, new Vector3d());
 
-        rotateAroundAxis(relative, up, yawRad);
         rotateAroundAxis(relative, right, pitchRad);
+        rotateAroundAxis(relative, up, yawRad);
 
         Vector3d rotatedNozzle = pivot.add(relative, new Vector3d());
         return new Vec3(rotatedNozzle.x, rotatedNozzle.y, rotatedNozzle.z);
     }
 
     @Override
+    public Vec3 getObstructionRayOriginLocal(Vec3 exhaustDir) {
+        double axial = -(exhaustDir.x * getFacing().getStepX() + exhaustDir.y * getFacing().getStepY() + exhaustDir.z * getFacing().getStepZ());
+        return new Vec3(worldPosition.getX() + 0.5d, worldPosition.getY() + 0.5d, worldPosition.getZ() + 0.5d)
+                .add(exhaustDir.scale(0.51d / Math.max(0.1d, axial)));
+    }
+
+    @Override
+    public java.util.List<Vec3> getObstructionRayOriginsLocal(Vec3 exhaustDir) {
+        Vec3 origin = getObstructionRayOriginLocal(exhaustDir);
+        if (!PropulsionConfig.VECTOR_THRUSTER_PRECISE_OBSTRUCTION_RAYCAST.get()) {
+            return java.util.List.of(origin);
+        }
+        Vec3 center = new Vec3(worldPosition.getX() + 0.5d, worldPosition.getY() + 0.5d, worldPosition.getZ() + 0.5d);
+        Vec3 tip = getLocalNozzlePosition(worldPosition, exhaustDir, getNozzleOffsetFromCenter());
+        Vec3 facing = new Vec3(getFacing().getStepX(), getFacing().getStepY(), getFacing().getStepZ());
+        double tipAxial = -tip.subtract(center).dot(facing);
+        double dirAxial = Math.max(0.1d, -exhaustDir.dot(facing));
+        Vec3 offset = tip.add(exhaustDir.scale(Math.max(0.0d, (0.51d - tipAxial) / dirAxial))).subtract(origin);
+        return java.util.List.of(origin, origin.add(offset), origin.subtract(offset));
+    }
+
+    @Override
     public void calculateObstruction(Level level, BlockPos pos, Direction forwardDirection) {
         int scanLength = PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
-        ObstructionRaySample sample = sampleObstructionRaycast(level, scanLength);
+        ObstructionRaySample sample = null;
+        for (Vec3 origin : getObstructionRayOriginsLocal(getParticleDebugExhaustDirectionLocal())) {
+            ObstructionRaySample other = sampleObstructionRaycast(level, scanLength, origin);
+            if (sample == null || other.firstHitDistance() < sample.firstHitDistance()) sample = other;
+        }
         double firstHitDistance = sample.firstHitDistance();
         float newEfficiency = scanLength <= 0
                 ? 0.0f
@@ -285,8 +417,22 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
         updateMappedTargets();
         if (level != null && !level.isClientSide) {
             setChanged();
-            notifyUpdate();
+            syncPending = true;
+            trySync();
         }
+    }
+
+    private void trySync() {
+        if (!syncPending || level == null || level.isClientSide) return;
+        float delta = Math.max(Math.abs(targetVectorX - syncedVectorX), Math.abs(targetVectorY - syncedVectorY));
+        long minInterval = delta > 0.1f ? 2 : 10;
+        long now = level.getGameTime();
+        if (now - lastSyncTick < minInterval) return;
+        lastSyncTick = now;
+        syncedVectorX = targetVectorX;
+        syncedVectorY = targetVectorY;
+        syncPending = false;
+        notifyUpdate();
     }
 
     private void updateMappedTargets() {
@@ -302,12 +448,16 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
         return next;
     }
 
+    protected Vector3d gimbalRight(Vector3d forward) {
+        return computeRight(forward);
+    }
+
     private static Vector3d computeRight(Vector3d forward) {
-        Vector3d reference = Math.abs(forward.y) > 0.999 ? new Vector3d(0, 0, 1) : new Vector3d(0, 1, 0);
+        Vector3d reference = Math.abs(forward.y) > 1.499 ? new Vector3d(0, 0, 1) : new Vector3d(0, 1, 0);
         Vector3d right = new Vector3d(forward).cross(reference);
         if (right.lengthSquared() < 1e-8) return new Vector3d(1, 0, 0);
         right.normalize();
-        if (Math.abs(forward.y) > 0.999) right.negate();
+        if (Math.abs(forward.y) > 1.499) right.negate();
         return right;
     }
 
@@ -333,6 +483,7 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
         compound.putFloat("TargetVectorY", targetVectorY);
         compound.putFloat("CurrentVectorX", currentVectorX);
         compound.putFloat("CurrentVectorY", currentVectorY);
+        compound.putDouble("MaxVectorAngle", getMaxVectorAngle());
         compound.putFloat("ObstructionEfficiency", obstructionEfficiency);
     }
 
@@ -346,9 +497,12 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
         updateMappedTargets();
         targetVectorX = compound.contains("TargetVectorX") ? compound.getFloat("TargetVectorX") : targetVectorX;
         targetVectorY = compound.contains("TargetVectorY") ? compound.getFloat("TargetVectorY") : targetVectorY;
+        receivedVectorX = compound.contains("CurrentVectorX") ? compound.getFloat("CurrentVectorX") : targetVectorX;
+        receivedVectorY = compound.contains("CurrentVectorY") ? compound.getFloat("CurrentVectorY") : targetVectorY;
+        maxVectorAngle = compound.contains("MaxVectorAngle") ? compound.getDouble("MaxVectorAngle") : 30.0d;
         if (!clientPacket || !clientInitialized) {
-            currentVectorX = compound.contains("CurrentVectorX") ? compound.getFloat("CurrentVectorX") : targetVectorX;
-            currentVectorY = compound.contains("CurrentVectorY") ? compound.getFloat("CurrentVectorY") : targetVectorY;
+            currentVectorX = receivedVectorX;
+            currentVectorY = receivedVectorY;
             prevVectorX = currentVectorX;
             prevVectorY = currentVectorY;
             if (clientPacket) clientInitialized = true;
@@ -374,18 +528,12 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
         return PropulsionConfig.VECTOR_THRUSTER_BASE_THRUST.get();
     }
 
-    /** Particle-mode nozzle narrows from 0.85 at idle to 0.35 at full redstone throttle. */
     public ParticleOptions createVectorPlumeParticleOptions() {
         float size = Mth.lerp(currentFlapProgress, 0.85f, 0.35f);
         return new IonParticleData(java.util.List.of(), getDyeColor(), size);
     }
 
-    // -----------------------------------------------------------------------
-
-    private static class VectorThrusterLinkTransform extends ValueBoxTransform.Dual {
-        /**
-         * Local side of the input block face this slot lives on (WEST/EAST/DOWN/UP).
-         */
+    protected static class VectorThrusterLinkTransform extends ValueBoxTransform.Dual {
         private final Direction localSide;
 
         public VectorThrusterLinkTransform(boolean first, Direction localSide) {
@@ -396,12 +544,10 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
         @Override
         public Vec3 getLocalOffset(LevelAccessor level, BlockPos pos, BlockState state) {
             Vec3 local = switch (localSide) {
-                // Outer face of each 1px-thick cube is at x=1 / x=15 / y=1 / y=15.
-                // Use 0.5 to sit just outside that face so the box is visible.
-                case WEST -> VecHelper.voxelSpace(0.5f, isFirst() ? 11f : 5f, 2f);
-                case EAST -> VecHelper.voxelSpace(15.5f, isFirst() ? 11f : 5f, 2f);
-                case DOWN -> VecHelper.voxelSpace(isFirst() ? 5f : 11f, 0.5f, 2f);
-                case UP -> VecHelper.voxelSpace(isFirst() ? 5f : 11f, 15.5f, 2f);
+                case WEST -> VecHelper.voxelSpace(1.49f, isFirst() ? 11f : 5f, 2f);
+                case EAST -> VecHelper.voxelSpace(14.51f, isFirst() ? 5f : 11f, 2f);
+                case DOWN -> VecHelper.voxelSpace(isFirst() ? 5f : 11f, 1.49f, 2f);
+                case UP -> VecHelper.voxelSpace(isFirst() ? 11f : 5f, 14.51f, 2f);
                 default -> Vec3.ZERO;
             };
             return rotatePointForFacing(local, state.getValue(AbstractThrusterBlock.FACING));
@@ -414,12 +560,6 @@ public class VectorThrusterBlockEntity extends IonThrusterBlockEntity {
             float xRot = worldSide == Direction.UP ? 90 : worldSide == Direction.DOWN ? 270 : 0;
             ms.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yRot));
             ms.mulPose(com.mojang.math.Axis.XP.rotationDegrees(xRot));
-        }
-
-        @Override
-        public void transform(LevelAccessor level, BlockPos pos, BlockState state, PoseStack ms) {
-            super.transform(level, pos, state, ms);
-            ms.scale(0.75f, 0.75f, 0.75f);
         }
 
         @Override

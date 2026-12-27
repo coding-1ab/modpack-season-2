@@ -1,19 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "NCN",
+    " C ",
     "CDC",
-    "NCN"
+    " C "
   ],
   "key": {
-    "N": {
-      "item": "createpropulsion:platinum_nugget"
-    },
     "C": {
       "item": "createpropulsion:cable"
     },
     "D": {
-      "item": "createpropulsion:platinum_casing"
+      "tag": "createpropulsion:platinum_casing"
     }
   },
   "result": {

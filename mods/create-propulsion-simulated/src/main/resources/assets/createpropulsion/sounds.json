@@ -1,4 +1,25 @@
 {
+  "heartbeat": {
+    "subtitle": "createpropulsion.subtitle.heartbeat",
+    "sounds": [
+      { "name": "createpropulsion:single_heartbeat", "preload": true }
+    ]
+  },
+  "ear_ringing": {
+    "subtitle": "createpropulsion.subtitle.ear_ringing",
+    "sounds": [
+      { "name": "createpropulsion:ear_ringing", "preload": true }
+    ]
+  },
+  "sonic_boom": {
+    "subtitle": "createpropulsion.subtitle.sonic_boom",
+    "sounds": [
+      {
+        "name": "createpropulsion:sonic_boom",
+        "preload": true
+      }
+    ]
+  },
   "thruster_startup": {
     "subtitle": "createpropulsion.subtitle.thruster_loop",
     "sounds": [
@@ -54,6 +75,16 @@
     "subtitle": "createpropulsion.subtitle.rcs_off",
     "sounds": [
       "createpropulsion:rcs_off"
+    ]
+  },
+  "vector_core_enable": {
+    "sounds": [
+      "createpropulsion:vector_core_enable"
+    ]
+  },
+  "vector_core_disable": {
+    "sounds": [
+      "createpropulsion:vector_core_disable"
     ]
   }
 }
