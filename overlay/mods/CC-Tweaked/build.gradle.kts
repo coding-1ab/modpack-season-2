@@ -33,15 +33,6 @@ project("forge") {
 
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 
-dependencies {
-    api(project("forge"))
-    api(project("core"))
-    api(project("core-api"))
-    api(project("common-api"))
-    api(project("forge-api"))
-    api(project("common"))
-}
-
 // Register the upstream run configurations on the pack's IDEA project.
 rootProject.pluginManager.apply(IdeaExtPlugin::class.java)
 rootProject.pluginManager.apply("idea")
