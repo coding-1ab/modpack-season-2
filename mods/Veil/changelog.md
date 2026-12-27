@@ -1,1 +1,2 @@
-- Fix crash on yarn mappings
+- Fix frame stutters when some other mods are installed ([#229](https://github.com/FoundryMC/Veil/issues/229))
+- Fix GPU stalls from asking OpenGL for current state ([#230](https://github.com/FoundryMC/Veil/issues/230))
