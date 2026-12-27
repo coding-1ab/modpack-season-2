@@ -40,7 +40,7 @@ val packIdea = rootProject.extensions.getByType<IdeaModel>()
 val ccIdeaModule = "${packIdea.project.name}.${project.name}"
 packIdea.project.settings.runConfigurations {
     registerFactory(JUnitExt::class.java) { name -> objects.newInstance(JUnitExt::class.java, name) }
-    register<JUnitExt>("Core Tests") {
+    register<JUnitExt>("CC Tweaks Core Tests") {
         vmParameters = "-ea"
         moduleName = "$ccIdeaModule.core.test"
         packageName = ""
@@ -58,37 +58,25 @@ packIdea.project.settings.runConfigurations {
         className = "dan200.computercraft.core.ComputerTestDelegate"
     }
 
-    register<JUnitExt>("Common Tests") {
+    register<JUnitExt>("CC Tweaks Common Tests") {
         vmParameters = "-ea"
         moduleName = "$ccIdeaModule.common.test"
         packageName = ""
     }
 
-    register<JUnitExt>("Forge Tests") {
+    register<JUnitExt>("CC Tweaks Forge Tests") {
         vmParameters = "-ea"
         moduleName = "$ccIdeaModule.forge.test"
         packageName = ""
     }
 
-    register<Application>("Standalone") {
+    register<Application>("CC Tweaks Standalone") {
         moduleName = "$ccIdeaModule.standalone.main"
         mainClass = "cc.tweaked.standalone.Main"
         programParameters = "--resources=mods/CC-Tweaked/projects/core/src/main/resources --term=80x30 --allow-local-domains"
     }
 }
 
-
-packIdea.project.settings.compiler.javac {
-    moduleJavacAdditionalOptions = subprojects
-        .flatMap { project ->
-            val sourceSets = project.extensions.findByType(SourceSetContainer::class.java)
-                 ?: return@flatMap emptyList()
-            sourceSets.map { sourceSet ->
-                 val name = "$ccIdeaModule.${project.name}.${sourceSet.name}"
-                val compile = project.tasks.named(sourceSet.compileJavaTaskName, JavaCompile::class.java).get()
-                name to compile.options.allCompilerArgs.joinToString(" ") {
-                    if (it.contains(" ")) "\"$it\"" else it
-                 }
-            }
-        }.toMap()
+repositories {
+    mavenCentral()
 }

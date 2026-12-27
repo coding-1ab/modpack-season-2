@@ -15,20 +15,16 @@ original-buildscripts-hash = "5773afe026bd7bf4d32fbb51f9e6e961bf5f3a52"
 last-checked-hash = "5773afe026bd7bf4d32fbb51f9e6e961bf5f3a52"
 
 [create_connected]
-original-buildscripts-hash = "fc4ae1e8396810f154696e14f7873456c44fd872"
-last-checked-hash = "fc4ae1e8396810f154696e14f7873456c44fd872"
+original-buildscripts-hash = "e9724389e19a7e0c6f9e166f407345370d5f031e"
+last-checked-hash = "e9724389e19a7e0c6f9e166f407345370d5f031e"
 
 [createaddition]
 original-buildscripts-hash = "92e76f3bfee95cb26c2cac221c85b13d8ca25458"
 last-checked-hash = "92e76f3bfee95cb26c2cac221c85b13d8ca25458"
 
 [CC-Tweaked]
-original-buildscripts-hash = "e40ea129448dc0d6f71b4a667022c14b9da847e2"
-last-checked-hash = "e40ea129448dc0d6f71b4a667022c14b9da847e2"
-
-[NatureSpiritForge]
-original-buildscripts-hash = "fb8013ca149349888a61e2d448e311eb0949873a"
-last-checked-hash = "fb8013ca149349888a61e2d448e311eb0949873a"
+original-buildscripts-hash = "7b2d082179821e6794a150047d773785143f8f0f"
+last-checked-hash = "7b2d082179821e6794a150047d773785143f8f0f"
 
 [CreateDragonPlus]
 original-buildscripts-hash = "7b2cbe73bb653c48c40958772768eb4ef3743323"
@@ -103,13 +99,17 @@ original-buildscripts-hash = "3f31ec9a0f2bc064263b5f992f8548ed58f873f3"
 last-checked-hash = "3f31ec9a0f2bc064263b5f992f8548ed58f873f3"
 
 [create-propulsion-simulated]
-original-buildscripts-hash = "d99a7f21e8fe8097db927b8de896ac62ee59ae57"
-last-checked-hash = "d99a7f21e8fe8097db927b8de896ac62ee59ae57"
+original-buildscripts-hash = "5d438737cb58f9a0b33a3422972424eb85a65595"
+last-checked-hash = "5d438737cb58f9a0b33a3422972424eb85a65595"
 
 [Climbable-Ropes]
-original-buildscripts-hash = "d9b5452dbca35f3365555a2c85fab2f593fb7e03"
-last-checked-hash = "d9b5452dbca35f3365555a2c85fab2f593fb7e03"
+original-buildscripts-hash = "fdd0ba36f7fa1952f44bf67b9b1ae9bd142d6c4e"
+last-checked-hash = "fdd0ba36f7fa1952f44bf67b9b1ae9bd142d6c4e"
 
 [Quicksand]
 original-buildscripts-hash = "8a7f51d69f102350d2c4a6262379040de02fa2c6"
 last-checked-hash = "8a7f51d69f102350d2c4a6262379040de02fa2c6"
+
+[NatureSpirit]
+original-buildscripts-hash = "0000000000000000000000000000000000000000"
+last-checked-hash = "0"

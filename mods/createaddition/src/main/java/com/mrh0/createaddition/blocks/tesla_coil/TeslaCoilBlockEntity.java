@@ -23,7 +23,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -41,15 +40,15 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements IHaveGoggleInformation, IObserveBlockEntity {
 
-	private @Nullable RecipeHolder<ChargingRecipe> recipeCache = null;
+	private Optional<RecipeHolder<ChargingRecipe>> recipeCache = Optional.empty();
 
 	private final ItemStackHandler inputInv;
 	private int chargeAccumulator;
@@ -108,7 +107,7 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 		return CommonConfig.TESLA_COIL_CHARGE_RATE.get();
 	}
 
-	protected float getItemCharge(@Nullable IEnergyStorage energy) {
+	protected float getItemCharge(IEnergyStorage energy) {
 		if (energy == null) return 0f;
 		return (float) energy.getEnergyStored() / (float) energy.getMaxEnergyStored();
 	}
@@ -118,14 +117,9 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 	}
 
 	private void doDmg() {
-        Level level = getLevel();
-        if (level == null) {
-            return;
-        }
-
 		localEnergy.internalConsumeEnergy(CommonConfig.TESLA_COIL_HURT_ENERGY_REQUIRED.get());
 		BlockPos origin = getBlockPos().relative(getBlockState().getValue(TeslaCoilBlock.FACING).getOpposite());
-		List<LivingEntity> ents = level.getEntitiesOfClass(LivingEntity.class, new AABB(origin).inflate(CommonConfig.TESLA_COIL_HURT_RANGE.get()));
+		List<LivingEntity> ents = getLevel().getEntitiesOfClass(LivingEntity.class, new AABB(origin).inflate(CommonConfig.TESLA_COIL_HURT_RANGE.get()));
 		boolean zapped = false;
 		for(LivingEntity e : ents) {
 			if(e == null) return;
@@ -148,11 +142,9 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 				time = CommonConfig.TESLA_COIL_HURT_EFFECT_TIME_PLAYER.get();
 			}
 
-            DamageSource damageSource = CADamageTypes.teslaCoil(level);
-            boolean hasHurt = false;
-
+                        boolean hasHurt = false;
 			if(dmg > 0) {
-				hasHurt = e.hurt(damageSource, dmg);
+				hasHurt = e.hurt(CADamageTypes.teslaCoil(level), dmg);
 				if (!zapped) {
 					if (CommonConfig.AUDIO_ENABLED.get()) level.playSound(null, worldPosition, CASounds.LOUD_ZAP.get(), SoundSource.BLOCKS, 0.6f, 1f);
 					zapped = true;
@@ -233,19 +225,18 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 	private int chargeRateSamples = 0;
 
 	private boolean chargeRecipe(ItemStack stack, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
-                Level level = getLevel();
-		if(level == null) return false;
+		if(this.getLevel() == null) return false;
 		// Compare components too, every sequenced assembly step uses the same transitional item
 		if(!ItemStack.isSameItemSameComponents(inputInv.getStackInSlot(0), stack)) {
 			inputInv.setStackInSlot(0, stack);
-			recipeCache = find(stack, new RecipeWrapper(inputInv), level);
+			recipeCache = find(stack, new RecipeWrapper(inputInv), this.getLevel());
 			chargeAccumulator = 0;
 			Arrays.fill(chargeRateHistory, 0);
 			chargeRateIndex = 0;
 			chargeRateSamples = 0;
 		}
-		if(recipeCache != null) {
-			ChargingRecipe recipe = recipeCache.value();
+		if(recipeCache.isPresent()) {
+			ChargingRecipe recipe = recipeCache.get().value();
 			energyRemoved = localEnergy.internalConsumeEnergy(Util.min(CommonConfig.TESLA_COIL_RECIPE_CHARGE_RATE.get(), recipe.getEnergy() - chargeAccumulator, recipe.getMaxChargeRate()));
 			chargeRateHistory[chargeRateIndex] = energyRemoved;
 			chargeRateIndex = (chargeRateIndex + 1) % 20;
@@ -288,8 +279,8 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 		/*
 		CALang.builder().add(Component.translatable(CreateAddition.MODID + ".tooltip.energy.consumption").withStyle(ChatFormatting.GRAY)).forGoggles(tooltip);
 		CALang.builder().add(Component.literal(" " + Util.format(energyRemoved) + "⚡/t ").withStyle(ChatFormatting.AQUA)).forGoggles(tooltip);
-		if (recipeCache != null) {
-			ChargingRecipe recipe = recipeCache.value();
+		if (recipeCache.isPresent()) {
+			ChargingRecipe recipe = recipeCache.get().value();
 			CALang.builder().add(Component.translatable(CreateAddition.MODID + ".tooltip.energy.consumption").withStyle(ChatFormatting.GRAY)).forGoggles(tooltip);
 			CALang.builder().add(Component.literal(" " + Util.format(chargeAccumulator) + " / " + Util.format(recipe.getEnergy()) + "⚡").withStyle(ChatFormatting.AQUA)).forGoggles(tooltip);
 		}
@@ -306,8 +297,8 @@ public class TeslaCoilBlockEntity extends AbstractElectricBlockEntity implements
 	@Override
 	public void onObserved(ServerPlayer player, ObservePacketPayload pkt) {
 		int timeRemaining = 0;
-		if(recipeCache != null && chargeRateSamples > 0) {
-			ChargingRecipe recipe = recipeCache.value();
+		if(recipeCache.isPresent() && chargeRateSamples > 0) {
+			ChargingRecipe recipe = recipeCache.get().value();
 			int totalRate = 0;
 			for (int rate : chargeRateHistory) totalRate += rate;
 			int avgChargeRate = totalRate / chargeRateSamples;

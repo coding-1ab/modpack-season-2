@@ -68,6 +68,7 @@ dependencies {
     testModCompileOnly(libs.mixin)
     testModImplementation(testFixtures(project(":cc-tweaked:core")))
     testModImplementation(testFixtures(project(":cc-tweaked:common")))
+    testModImplementation(libs.openTestReporting)
     testModImplementation(libs.bundles.kotlin)
 
     "cctJavadoc"(libs.cctJavadoc)

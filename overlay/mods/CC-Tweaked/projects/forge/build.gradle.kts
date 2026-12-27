@@ -177,6 +177,11 @@ configurations {
     runtimeClasspath { extendsFrom(localImplementation.get()) }
 }
 
+val testWithIrisShaders = configurations.dependencyScope("testWithIrisShaders")
+val testWithIrisShadersResolve = configurations.resolvable("testWithIrisShadersResolve") {
+    extendsFrom(testWithIrisShaders)
+}
+
 dependencies {
     compileOnly(libs.jetbrainsAnnotations)
     annotationProcessorEverywhere(libs.autoService)
@@ -185,6 +190,7 @@ dependencies {
     compileOnly(libs.bundles.externalMods.forge.compile)
     clientRuntimeOnly(libs.bundles.externalMods.forge.runtime)
     compileOnly(libs.create.forge) { isTransitive = false }
+    compileOnly(variantOf(libs.curios) { classifier("api") })
 
     // Depend on our other projects.
     "localImplementation"(commonClasses(project(":cc-tweaked:common")))
@@ -209,9 +215,12 @@ dependencies {
     // Ensure our test fixture dependencies are on the classpath
     "testAdditionalRuntimeClasspath"(libs.bundles.kotlin)
     "testAdditionalRuntimeClasspath"(libs.bundles.test)
+    "testAdditionalRuntimeClasspath"(libs.openTestReporting)
 
     "testWithIris"(libs.iris.forge)
     "testWithIris"(libs.sodium.forge)
+    "testWithIrisShaders"(variantOf(libs.complementary) { artifactType("zip") })
+
     testImplementation(testFixtures(project(":cc-tweaked:common")))
     testRuntimeOnly(libs.bundles.testRuntime)
 
@@ -264,6 +273,8 @@ tasks.verifyClassesMatch {
     // Forge widens the inner classes of RenderType, so we end up with different InnerClasses attributes. Doesn't cause
     // issues.
     ignoredFiles.add("dan200/computercraft/client/render/RenderTypes\$Types.class")
+    // Forge adds Holder.Reference.hashCode(), so INVOKEVIRTUAL points to a different method. This is fine.
+    ignoredFiles.add("dan200/computercraft/api/upgrades/UpgradeData.class")
 }
 
 val runGametest = tasks.named<JavaExec>("runGametest") {
@@ -281,12 +292,14 @@ cct.jacoco(runGametestClient)
 
 val runGametestClientWithIris = tasks.register<ClientJavaExec>("runGametestClientWithIris") {
     description = "Runs client-side gametests with Iris"
-    // runGameTestClient 대신 실제 존재하는 runTestClient를 참조하도록 수정
-    copyFromForge("runTestClient")
+    copyFromForge("runGameTestClient")
 
     tags("iris")
     classpath += configurations["testWithIris"]
-    withComplementaryShaders()
+
+    // Ideally we'd use a detached configuration here, but that seems to ignore the artifactType (so it tries to fetch
+    // a jar), hence we use a full one.
+    withShaderPack(testWithIrisShadersResolve.get())
 }
 cct.jacoco(runGametestClientWithIris)
 

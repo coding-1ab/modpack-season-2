@@ -11,7 +11,6 @@ import org.gradle.api.NamedDomainObjectProvider
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.FileCollection
-import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.language.base.plugins.LifecycleBasePlugin
@@ -19,9 +18,7 @@ import org.gradle.process.JavaForkOptions
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 import org.gradle.testing.jacoco.tasks.JacocoReport
-import java.io.File
 import java.io.IOException
-import java.net.URI
 import java.util.regex.Pattern
 
 abstract class CCTweakedExtension(private val project: Project) {
@@ -55,17 +52,17 @@ abstract class CCTweakedExtension(private val project: Project) {
         ExternalProjectArtifacts.configure(this)
     }
 
-    val embeddedProjectClasses: Provider<FileCollection> = embeddedProjectsResolved.map(ExternalProjectArtifacts::classes)
+    val embeddedProjectClasses: Provider<FileCollection> =
+        embeddedProjectsResolved.map(ExternalProjectArtifacts::classes)
     val embeddedProjectClassesAndResources: Provider<FileCollection> =
         embeddedProjectsResolved.map(ExternalProjectArtifacts::classesAndResources)
-    val embeddedProjectSources: Provider<FileCollection> = embeddedProjectsResolved.map(ExternalProjectArtifacts::sources)
+    val embeddedProjectSources: Provider<FileCollection> =
+        embeddedProjectsResolved.map(ExternalProjectArtifacts::sources)
 
     /**
      * Enable our custom linters on this project.
      */
     fun linters(@Suppress("UNUSED_PARAMETER") vararg unused: UseNamedArgs, minecraft: Boolean) {
-        val java = project.extensions.getByType(JavaPluginExtension::class.java)
-
         project.dependencies.run { add("errorprone", project(":cc-tweaked:lints")) }
 
         project.tasks.withType(JavaCompile::class.java).configureEach {
@@ -76,6 +73,15 @@ abstract class CCTweakedExtension(private val project: Project) {
                 // If we have a custom loader, then we disable MissingOverride and enable the other two override checks.
                 check("LoaderOverride", CheckSeverity.OFF)
                 check("MissingLoaderOverride", CheckSeverity.OFF)
+
+                // Configure LessReferenceEquality to allow some additional types which override .equals() but in
+                // practice reference equality is fine.
+                val hasIdentity = listOf(
+                    "com.mojang.blaze3d.vertex.VertexFormat",
+                    "com.mojang.blaze3d.vertex.VertexFormatElement",
+                    "net.minecraft.world.entity.Entity",
+                )
+                option("HasIdentity", hasIdentity.joinToString(","))
             }
         }
     }
@@ -103,41 +109,6 @@ abstract class CCTweakedExtension(private val project: Project) {
 
             executionData(task.get())
         }
-    }
-
-    /**
-     * Download a file by creating a dummy Ivy repository.
-     *
-     * This should only be used for one-off downloads. Using a more conventional Ivy or Maven repository is preferred
-     * where possible.
-     */
-    fun downloadFile(label: String, url: String): File {
-        val uri = URI(url)
-        val path = File(uri.path)
-
-        project.repositories.ivy {
-            name = label
-            setUrl(URI(uri.scheme, uri.userInfo, uri.host, uri.port, path.parent, null, null))
-            patternLayout {
-                artifact("[artifact].[ext]")
-            }
-            metadataSources {
-                artifact()
-            }
-            content {
-                includeModule("cc.tweaked.internal", path.nameWithoutExtension)
-            }
-        }
-
-        return project.configurations.detachedConfiguration(
-            project.dependencies.create(
-                mapOf(
-                    "group" to "cc.tweaked.internal",
-                    "name" to path.nameWithoutExtension,
-                    "ext" to path.extension,
-                ),
-            ),
-        ).resolve().single()
     }
 
     private fun <T : Any> gitProvider(default: T, command: List<String>, process: (String) -> T): Provider<T> {
