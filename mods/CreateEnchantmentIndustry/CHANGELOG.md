@@ -1,10 +1,8 @@
-> **Requires Create: Dragons Plus 1.11.9 or newer.**
-
-## Create: Enchantment Industry 2.5.4
-
-### Added
-* Grouped Experience Nuggets, Experience Buckets, and Blocks of Experience into a single Ponder card, with the full experience tutorials available from each item.
+## Create: Enchantment Industry 2.5.4c for Minecraft 1.21.1
 
 ### Fixed
-* Fixed the Experience Hatch failing to deposit experience at very high player levels ([#509](https://github.com/DragonsPlusMinecraft/CreateEnchantmentIndustry/issues/509)).
-* Fixed Ponder language data generation crashing when Apothic Enchanting or Apotheosis is not installed ([#508](https://github.com/DragonsPlusMinecraft/CreateEnchantmentIndustry/issues/508)).
+* Fixed Attribute Filters ignoring the selected purity for Apotheosis gems ([#526](https://github.com/DragonsPlusMinecraft/CreateEnchantmentIndustry/issues/526)).
+* Fixed Printers in sequenced assembly recipes. They now advance to the next step or produce the final result ([#521](https://github.com/DragonsPlusMinecraft/CreateEnchantmentIndustry/issues/521)).
+
+### Performance
+* Mechanical Grindstones now skip recipe lookups when a slot is occupied or the tank cannot hold the item's enchantment XP ([#533](https://github.com/DragonsPlusMinecraft/CreateEnchantmentIndustry/issues/533)).
