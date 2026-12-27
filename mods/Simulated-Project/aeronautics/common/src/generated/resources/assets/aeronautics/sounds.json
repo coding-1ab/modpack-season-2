@@ -147,14 +147,6 @@
     ],
     "subtitle": "aeronautics.subtitle.item.cloud_skipper_transform"
   },
-  "music.adrift": {
-    "sounds": [
-      {
-        "name": "aeronautics:music/windstream",
-        "stream": true
-      }
-    ]
-  },
   "music.cirrus": {
     "sounds": [
       {
@@ -167,7 +159,7 @@
     "sounds": [
       {
         "type": "event",
-        "name": "aeronautics:music.adrift",
+        "name": "aeronautics:music.windstream",
         "stream": true,
         "weight": 5
       },
@@ -218,12 +210,20 @@
       },
       {
         "type": "event",
-        "name": "aeronautics:music.adrift",
+        "name": "aeronautics:music.windstream",
         "stream": true
       },
       "minecraft:music/game/swamp/aerie",
       "minecraft:music/game/swamp/labyrinthine",
       "minecraft:music/game/water/axolotl"
+    ]
+  },
+  "music.windstream": {
+    "sounds": [
+      {
+        "name": "aeronautics:music/windstream",
+        "stream": true
+      }
     ]
   },
   "music_disc.cloud_skipper": {
