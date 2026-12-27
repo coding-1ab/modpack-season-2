@@ -15,18 +15,15 @@ plugins {
     id("cc-tweaked.base-convention")
 }
 
-// The upstream build uses these absolute Gradle paths. Keep the CC modules
-// together without publishing their helper JARs as separate Minecraft mods.
 val ccProperties = Properties()
 file("gradle.properties").inputStream().use { ccProperties.load(it) }
 version = ccProperties.getProperty("version")
-val modules = file("projects")
-configure(rootProject.subprojects.filter { it.projectDir.parentFile == modules }) {
+subprojects {
     version = ccProperties.getProperty("version")
     extra["isUnstable"] = ccProperties.getProperty("isUnstable")
 }
 
-project(":forge") {
+project("forge") {
     configurations.configureEach {
         resolutionStrategy.dependencySubstitution {
             substitute(module("com.simibubi.create:create-1.21.1")).using(project(":Create"))
@@ -37,52 +34,53 @@ project(":forge") {
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 
 dependencies {
-    api(project(":forge"))
-    api(project(":core"))
-    api(project(":core-api"))
-    api(project(":common-api"))
-    api(project(":forge-api"))
-    api(project(":common"))
+    api(project("forge"))
+    api(project("core"))
+    api(project("core-api"))
+    api(project("common-api"))
+    api(project("forge-api"))
+    api(project("common"))
 }
 
 // Register the upstream run configurations on the pack's IDEA project.
 rootProject.pluginManager.apply(IdeaExtPlugin::class.java)
 rootProject.pluginManager.apply("idea")
 val packIdea = rootProject.extensions.getByType<IdeaModel>()
+val ccIdeaModule = "${packIdea.project.name}.${project.name}"
 packIdea.project.settings.runConfigurations {
     registerFactory(JUnitExt::class.java) { name -> objects.newInstance(JUnitExt::class.java, name) }
     register<JUnitExt>("Core Tests") {
         vmParameters = "-ea"
-        moduleName = "${packIdea.project.name}.core.test"
+        moduleName = "$ccIdeaModule.core.test"
         packageName = ""
     }
 
     register<JUnitExt>("CraftOS Tests") {
         vmParameters = "-ea"
-        moduleName = "${packIdea.project.name}.core.test"
+        moduleName = "$ccIdeaModule.core.test"
         className = "dan200.computercraft.core.ComputerTestDelegate"
     }
 
     register<JUnitExt>("CraftOS Tests (Fast)") {
         vmParameters = "-ea -Dcc.skip_keywords=slow"
-        moduleName = "${packIdea.project.name}.core.test"
+        moduleName = "$ccIdeaModule.core.test"
         className = "dan200.computercraft.core.ComputerTestDelegate"
     }
 
     register<JUnitExt>("Common Tests") {
         vmParameters = "-ea"
-        moduleName = "${packIdea.project.name}.common.test"
+        moduleName = "$ccIdeaModule.common.test"
         packageName = ""
     }
 
     register<JUnitExt>("Forge Tests") {
         vmParameters = "-ea"
-        moduleName = "${packIdea.project.name}.forge.test"
+        moduleName = "$ccIdeaModule.forge.test"
         packageName = ""
     }
 
     register<Application>("Standalone") {
-        moduleName = "${packIdea.project.name}.standalone.main"
+        moduleName = "$ccIdeaModule.standalone.main"
         mainClass = "cc.tweaked.standalone.Main"
         programParameters = "--resources=mods/CC-Tweaked/projects/core/src/main/resources --term=80x30 --allow-local-domains"
     }
@@ -90,13 +88,12 @@ packIdea.project.settings.runConfigurations {
 
 
 packIdea.project.settings.compiler.javac {
-    moduleJavacAdditionalOptions = rootProject.subprojects
-        .filter { it.projectDir.parentFile == modules }
+    moduleJavacAdditionalOptions = subprojects
         .flatMap { project ->
             val sourceSets = project.extensions.findByType(SourceSetContainer::class.java)
                  ?: return@flatMap emptyList()
             sourceSets.map { sourceSet ->
-                 val name = "${packIdea.project.name}.${project.name}.${sourceSet.name}"
+                 val name = "$ccIdeaModule.${project.name}.${sourceSet.name}"
                 val compile = project.tasks.named(sourceSet.compileJavaTaskName, JavaCompile::class.java).get()
                 name to compile.options.allCompilerArgs.joinToString(" ") {
                     if (it.contains(" ")) "\"$it\"" else it

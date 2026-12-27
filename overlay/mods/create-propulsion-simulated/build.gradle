@@ -136,7 +136,7 @@ dependencies {
     //Create
     implementation project(':Create')
     //CC
-    compileOnly project(':CC-Tweaked')
+    compileOnly project(':cc-tweaked')
     //JEI, create addition, Create: Connected, Jade
     optional "mezz.jei:jei-${minecraft_version}-neoforge:19.27.0.340"
     runtimeOnly project(':createaddition')

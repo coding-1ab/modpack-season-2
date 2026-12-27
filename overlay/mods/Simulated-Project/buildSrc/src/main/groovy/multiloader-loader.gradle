@@ -56,7 +56,7 @@ dependencies {
     }
 
     // Mod compat
-    compileOnly project(':CC-Tweaked')
+    compileOnly project(':cc-tweaked')
     localRuntime project(rootProject.ccTweakedForge)
 
     implementation("maven.modrinth:natures-compass:$minecraft_version-$natures_compass_version-neoforge")

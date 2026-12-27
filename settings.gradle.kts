@@ -44,7 +44,6 @@ for (part in listOf("common", "neoforge")) {
 
 val modDirectories = mapOf(
     "AppleSkin" to "AppleSkin",
-    "CC-Tweaked" to "CC-Tweaked",
     "Climbable-Ropes" to "Climbable-Ropes",
     "Create" to "Create",
     "Create-Bits-n-Bobs" to "Create-Bits-n-Bobs",
@@ -81,15 +80,19 @@ for ((name, directory) in modDirectories) {
     }
 }
 
-// Upstream CC scripts use absolute project paths and the libs catalog.
+val ccDir = file("mods/CC-Tweaked")
+include(":cc-tweaked")
+project(":cc-tweaked").projectDir = ccDir
+val ccModules = listOf("core-api", "core", "common-api", "common", "forge-api", "forge", "lints", "standalone")
+for (module in ccModules) {
+    include(":cc-tweaked:$module")
+    project(":cc-tweaked:$module").projectDir = ccDir.resolve("projects/$module")
+}
+
+// CC's convention plugins and modules use the upstream version catalog.
 dependencyResolutionManagement.versionCatalogs.create("libs") {
-    from(files("mods/CC-Tweaked/gradle/libs.versions.toml"))
+    from(files(ccDir.resolve("gradle/libs.versions.toml")))
     version("neoForge", providers.gradleProperty("neo_version").get())
     version("parchment", providers.gradleProperty("parchment_mappings_version").get())
     version("parchmentMc", providers.gradleProperty("parchment_minecraft_version").get())
-}
-val ccModules = listOf("core-api", "core", "common-api", "common", "forge-api", "forge", "lints", "standalone")
-for (module in ccModules) {
-    include(":$module")
-    project(":$module").projectDir = file("mods/CC-Tweaked/projects/$module")
 }

@@ -23,7 +23,7 @@ illuaminate {
 sourceSets.register("builder")
 
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":cc-tweaked:core"))
     implementation(libs.bundles.teavm.api)
     implementation(libs.asm)
     implementation(libs.guava)
@@ -96,7 +96,7 @@ val illuaminateDocs = tasks.register<cc.tweaked.gradle.IlluaminateExecToDir>("il
     // Sources
     inputs.dir(repositoryDir.dir("doc")).withPropertyName("docs")
     inputs.files(fileTree("../core/src/main/resources/data/computercraft/lua")).withPropertyName("lua rom")
-    inputs.files(configurations.detachedConfiguration(dependencies.project(":common", "luaJavadocElements")))
+    inputs.files(configurations.detachedConfiguration(dependencies.project(":cc-tweaked:common", "luaJavadocElements")))
         .withPropertyName("luaJavadoc")
     // Assets
     inputs.files(rollup)
@@ -146,7 +146,7 @@ val docWebsite = tasks.register<Copy>("docWebsite") {
     // And item/block images from the data export
     from(file("src/htmlTransform/export/items")) { into("images/items") }
     // Add the common-api (and core-api) javadoc
-    val javadoc = configurations.detachedConfiguration(dependencies.project(":common-api", "javadocElements"))
+    val javadoc = configurations.detachedConfiguration(dependencies.project(":cc-tweaked:common-api", "javadocElements"))
     javadoc.attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.DIRECTORY_TYPE)
     from(javadoc) { into("javadoc") }
 

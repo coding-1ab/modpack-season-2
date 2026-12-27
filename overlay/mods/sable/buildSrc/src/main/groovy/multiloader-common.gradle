@@ -112,7 +112,7 @@ dependencies {
     compileOnly "net.caffeinemc:sodium-neoforge-mod:$sodium_version"
     compileOnly "maven.modrinth:iris:$iris_version"
     compileOnly "maven.modrinth:distanthorizons:$distant_horizons_version"
-    compileOnly project(':CC-Tweaked')
+    compileOnly project(':cc-tweaked')
     compileOnly("io.github.mortuusars.exposure:exposure-${minecraft_version}-neoforge:${exposure_version}") { transitive = false }
     compileOnly("maven.modrinth:jade:${project.jade_version}+neoforge") { transitive = false }
     compileOnly("maven.modrinth:jade-addons-forge:${project.jade_addons_version}+neoforge") { transitive = false }

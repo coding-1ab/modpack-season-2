@@ -29,7 +29,7 @@ val lwjglNatives = Unit.run {
 }
 
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":cc-tweaked:core"))
     implementation(libs.commonsCli)
     implementation(libs.slf4j)
     runtimeOnly(libs.slf4j.simple)
@@ -49,7 +49,7 @@ application {
 
 tasks.named("run", JavaExec::class.java) {
     workingDir = layout.projectDirectory.dir("../..").asFile
-    args = listOf("-r", project(":core").layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
+    args = listOf("-r", project(":cc-tweaked:core").layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
 }
 
 cct.linters(minecraft = false)

@@ -98,7 +98,7 @@ dependencies {
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 
     if (enable_cc_tweaked.toBoolean()) {
-        compileOnly project(':CC-Tweaked')
+        compileOnly project(':cc-tweaked')
         localRuntime project(rootProject.ccTweakedForge)
     }
     compileOnly project(':Veil:neoforge')

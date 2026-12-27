@@ -148,9 +148,9 @@ dependencies {
     compileOnly("maven.modrinth:sodium:mc$minecraft_version-$sodium_version-neoforge")
 
     if (cc_tweaked_enable.toBoolean()) {
-        compileOnly project(':core-api')
-        compileOnly project(':forge-api')
-        compileOnly project(':common-api')
+        compileOnly project(':cc-tweaked:core-api')
+        compileOnly project(':cc-tweaked:forge-api')
+        compileOnly project(':cc-tweaked:common-api')
         localRuntimeOnly project(rootProject.ccTweakedForge)
     }
 

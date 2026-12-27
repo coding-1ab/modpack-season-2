@@ -43,9 +43,9 @@ repositories {
 
 dependencies {
     // Pull in our other projects. See comments in MinecraftConfigurations on this nastiness.
-    api(project(":core"))
-    api(commonClasses(project(":common-api")))
-    clientApi(clientClasses(project(":common-api")))
+    api(project(":cc-tweaked:core"))
+    api(commonClasses(project(":cc-tweaked:common-api")))
+    clientApi(clientClasses(project(":cc-tweaked:common-api")))
 
     compileOnly(libs.mixin)
     compileOnly(libs.mixinExtra)
@@ -55,9 +55,9 @@ dependencies {
     annotationProcessorEverywhere(libs.autoService)
     testFixturesAnnotationProcessor(libs.autoService)
 
-    testFixturesApi(testFixtures(project(":core")))
+    testFixturesApi(testFixtures(project(":cc-tweaked:core")))
 
-    testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures(project(":cc-tweaked:core")))
     testImplementation(testFixtures(project()))
     testImplementation(libs.bundles.test)
     testRuntimeOnly(libs.bundles.testRuntime)
@@ -66,8 +66,8 @@ dependencies {
     testAnnotationProcessor(libs.jmh.processor)
 
     testModCompileOnly(libs.mixin)
-    testModImplementation(testFixtures(project(":core")))
-    testModImplementation(testFixtures(project(":common")))
+    testModImplementation(testFixtures(project(":cc-tweaked:core")))
+    testModImplementation(testFixtures(project(":cc-tweaked:common")))
     testModImplementation(libs.bundles.kotlin)
 
     "cctJavadoc"(libs.cctJavadoc)
@@ -121,12 +121,11 @@ fun MergeTrees.configureForDatagen(source: SourceSet, outputFolder: String) {
     output = layout.projectDirectory.dir(outputFolder)
 
     val taskName = source.getTaskName("generate", "resources")
-    for (loader in listOf(":forge", ":fabric")) {
-        source {
-            val resources = configurations.detachedConfiguration(dependencies.project(loader, "${taskName}Elements"))
-            input.from(resources.asFileTree.matching { exclude(".cache") })
-            output = project(loader).isolated.projectDirectory.dir(outputFolder)
-        }
+    val loader = ":cc-tweaked:forge"
+    source {
+        val resources = configurations.detachedConfiguration(dependencies.project(loader, "${taskName}Elements"))
+        input.from(resources.asFileTree.matching { exclude(".cache") })
+        output = project(loader).isolated.projectDirectory.dir(outputFolder)
     }
 }
 

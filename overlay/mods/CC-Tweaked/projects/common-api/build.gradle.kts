@@ -22,10 +22,10 @@ val snippetSources = configurations.resolvable("snippetSources") {
 }
 
 dependencies {
-    api(project(":core-api"))
+    api(project(":cc-tweaked:core-api"))
 
-    "snippetSourcesDependencies"(project(":common"))
-    "snippetSourcesDependencies"(project(":forge"))
+    "snippetSourcesDependencies"(project(":cc-tweaked:common"))
+    "snippetSourcesDependencies"(project(":cc-tweaked:forge"))
 }
 
 val javadocOverview = tasks.register<Copy>("javadocOverview") {

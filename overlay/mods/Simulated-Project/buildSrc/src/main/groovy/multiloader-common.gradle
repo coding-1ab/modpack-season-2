@@ -39,7 +39,7 @@ if (project.path.endsWith(":common")) {
         implementation project(':Veil:neoforge')
 
         // Mod compat
-        compileOnly project(':CC-Tweaked')
+        compileOnly project(':cc-tweaked')
         compileOnly("maven.modrinth:natures-compass:$minecraft_version-$natures_compass_version-neoforge")
         compileOnly("maven.modrinth:explorers-compass:$minecraft_version-$explorers_compass_version-neoforge")
         compileOnly("net.caffeinemc:sodium-neoforge-mod:0.8.12-alpha.2+mc1.21.1") { transitive = false }

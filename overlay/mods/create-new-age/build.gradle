@@ -35,7 +35,7 @@ processResources {
 
 dependencies {
     implementation project(':Create')
-    compileOnly project(':CC-Tweaked')
+    compileOnly project(':cc-tweaked')
     compileOnly project(':createaddition')
     optional 'mezz.jei:jei-1.21.1-neoforge:19.27.0.340'
     jarJar(implementation("org.antarcticgardens.esl:esl-neoforge-$minecraftVersion:$eslVersion+neoforge-mc$minecraftVersion"))

@@ -218,11 +218,11 @@ repositories {
     }
 }
 
-// CC: Tweaked uses absolute project paths internally. This module produces its NeoForge JAR.
-val ccTweakedForge by extra(":forge")
+// Only the NeoForge module produces the deployable CC: Tweaked JAR.
+val ccTweakedForge by extra(":cc-tweaked:forge")
 
 // CC configures its upstream modules before their build scripts run.
-evaluationDependsOn(":CC-Tweaked")
+evaluationDependsOn(":cc-tweaked")
 
 val localRuntime = configurations.maybeCreate("localRuntime")
 configurations {
@@ -251,7 +251,7 @@ dependencies {
 
     // Only deployable mods belong on the game classpath.
     rootProject.childProjects.values.filter {
-        it.projectDir.parentFile != file("mods/CC-Tweaked/projects") && it.name !in setOf("updater", "CC-Tweaked")
+        it.name !in setOf("updater", "cc-tweaked")
     }.forEach { mod ->
         implementation(project((mod.childProjects["neoforge"] ?: mod).path))
     }
