@@ -1,1 +1,7 @@
-- Fix an issue where assembling massless Create contraptions would crash the server
+- Update Veil to 4.6.0
+- Change some stuff about entity <-> sub-level collision
+- Fix some (maybe) sub-level storage edge cases, potentially causing corruption
+- Fix a previous fix for Create stickers, intended to prevent them from incorrectly persisting their constraint when assembled by Create contraptions 
+- Fix chunk attachments in sub-level plots not saving
+- Fix client sub-level plot chunk unloading not firing some events on Fabric
+- Fix an issue with Jade compatibility
