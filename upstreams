@@ -35,11 +35,11 @@
     branch = mc-1.21.x
     upstream = https://github.com/cc-tweaked/CC-Tweaked.git
 
-[mod "NatureSpiritForge"]
-    url = https://github.com/coding-1ab/NatureSpiritForge.git
-    branch = 1.21.1
-    upstream-branch = archive/1.21.1
-    upstream = https://github.com/Team-Hibiscus/NatureSpiritForge.git
+[mod "NaturesSpirit"]
+    url = https://github.com/coding-1ab/NaturesSpirit.git
+    branch = 21.1
+    upstream-branch = 21.1
+    upstream = https://github.com/Team-Hibiscus/NaturesSpirit.git
 
 [mod "CreateDragonPlus"]
     url = https://github.com/coding-1ab/CreateDragonsPlus.git
