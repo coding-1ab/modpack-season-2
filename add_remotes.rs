@@ -94,19 +94,38 @@ fn track(local: &str, remote: &str, branch: &str) {
 }
 
 fn main() {
-    let args: Vec<_> = std::env::args().skip(1).collect();
-    let ssh = match args.as_slice() {
-        [] => false,
-        [flag] if flag == "--ssh" => true,
-        _ => {
-            eprintln!("Usage: add_remotes [--ssh]");
+    let mut ssh = false;
+    let mut selected_mod = None;
+    for arg in std::env::args().skip(1) {
+        if arg == "--help" || arg == "-h" {
+            println!(
+                "Usage: add_remotes [--ssh] [modname]\n\
+                 \n\
+                 Set up remotes and tracking branches for all mods, or only for modname.\n\
+                 When modname is supplied, the shared nofilter branch setup is skipped.\n\
+                 --ssh    Use SSH URLs for remotes (can appear before or after modname).\n\
+                 -h, --help    Show this help."
+            );
+            return;
+        } else if arg == "--ssh" {
+            ssh = true;
+        } else if arg.starts_with('-') || selected_mod.replace(arg).is_some() {
+            eprintln!("Usage: add_remotes [--ssh] [modname]");
             std::process::exit(2);
         }
-    };
+    }
 
     let remotes = upstreams::read();
-    setup_nofilter(ssh);
-    for remote in remotes {
-        setup_mod(&remote, ssh);
+    if let Some(name) = selected_mod {
+        let Some(remote) = remotes.iter().find(|remote| remote.name == name) else {
+            eprintln!("Unknown mod in upstreams: {name}");
+            std::process::exit(2);
+        };
+        setup_mod(remote, ssh);
+    } else {
+        setup_nofilter(ssh);
+        for remote in remotes {
+            setup_mod(&remote, ssh);
+        }
     }
 }

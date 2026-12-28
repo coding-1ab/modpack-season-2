@@ -38,7 +38,6 @@
 [mod "NaturesSpirit"]
     url = https://github.com/coding-1ab/NaturesSpirit.git
     branch = 21.1
-    upstream-branch = 21.1
     upstream = https://github.com/Team-Hibiscus/NaturesSpirit.git
 
 [mod "CreateDragonPlus"]
