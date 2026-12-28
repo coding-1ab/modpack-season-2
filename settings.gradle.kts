@@ -7,6 +7,7 @@ pluginManagement {
     includeBuild("mods/Simulated-Project/buildSrc") { name = "simulated-build-logic" }
     includeBuild("mods/Veil/buildSrc") { name = "veil-build-logic" }
     includeBuild("mods/CC-Tweaked/build-logic") { name = "cc-build-logic" }
+    includeBuild("mods/NaturesSpirit/buildSrc") { name = "natures-spirit-build-logic" }
     repositories {
         mavenCentral()
         gradlePluginPortal()
@@ -58,7 +59,7 @@ val modDirectories = mapOf(
     "CreateEnchantmentIndustry" to "CreateEnchantmentIndustry",
     "FarmersDelight" to "FarmersDelight",
     "FunctionalStorage" to "FunctionalStorage",
-    "NatureSpiritForge" to "NatureSpiritForge",
+    "NaturesSpirit" to "NaturesSpirit",
     "Neo-Language-Reload" to "Neo-Language-Reload",
     "Quicksand" to "Quicksand",
     "Spice-of-Life-Carrot-Edition" to "Spice-of-Life-Carrot-Edition",
@@ -81,6 +82,11 @@ for ((name, directory) in modDirectories) {
     project(":$name").projectDir = file("mods/$directory")
     if (directory.startsWith("Simulated-Project/")) {
         include(":$name:common", ":$name:neoforge")
+    }
+    if (name == "NaturesSpirit") {
+        include(":$name:common", ":$name:neoforge")
+        project(":$name:common").projectDir = file("mods/$directory/common")
+        project(":$name:neoforge").projectDir = file("mods/$directory/neoforge")
     }
 }
 
