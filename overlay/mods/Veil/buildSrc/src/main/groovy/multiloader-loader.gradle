@@ -1,5 +1,5 @@
 plugins {
-    id 'multiloader-common'
+    id 'veil.multiloader-common'
     id 'me.modmuss50.mod-publish-plugin'
 }
 

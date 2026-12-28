@@ -1,6 +1,6 @@
 plugins {
     id 'net.neoforged.moddev'
-    id 'multiloader-loader'
+    id 'veil.multiloader-loader'
 }
 
 neoForge {
