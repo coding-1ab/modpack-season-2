@@ -1,0 +1,4 @@
+plugins {
+    // see https://fabricmc.net/develop/ for new versions
+    id 'net.neoforged.moddev' apply false
+}
