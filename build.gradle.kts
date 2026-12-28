@@ -1,5 +1,6 @@
 import org.gradle.kotlin.dsl.neoForge
 import org.slf4j.event.Level
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlin)
@@ -241,7 +242,6 @@ dependencies {
 
     localRuntime("mezz.jei:jei-$minecraftVersion-neoforge:$jeiVersion")
     localRuntime("dev.emi:emi-neoforge:1.1.22+$minecraftVersion")
-    localRuntime("com.github.glitchfiend:TerraBlender-neoforge:$minecraftVersion-4.1.0.8")
 
     // sodium 추가하려면 아래 줄 주석 해제할 것
     // 주의: sodium 추가하면 Sinytra Connector가 같이 딸려옴
@@ -252,7 +252,8 @@ dependencies {
     rootProject.childProjects.values.filter {
         it.name !in setOf("updater", "cc-tweaked")
     }.forEach { mod ->
-        implementation(project((mod.childProjects["neoforge"] ?: mod).path))
+        val modProject = mod.childProjects["neoforge"] ?: mod
+        implementation(project(modProject.path))
     }
     implementation(project(ccTweakedForge))
 

@@ -1,0 +1,9 @@
+plugins {
+    id 'groovy-gradle-plugin'
+}
+
+afterEvaluate {
+    gradlePlugin.plugins.each { plugin ->
+        plugin.id = "natures-spirit.${plugin.id}"
+    }
+}

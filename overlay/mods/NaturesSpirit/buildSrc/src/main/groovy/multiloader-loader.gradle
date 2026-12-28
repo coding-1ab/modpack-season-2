@@ -1,5 +1,5 @@
 plugins {
-    id 'multiloader-common'
+    id 'natures-spirit.multiloader-common'
 }
 
 configurations {

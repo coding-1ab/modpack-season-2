@@ -1,10 +1,10 @@
 plugins {
-    id 'multiloader-loader'
+    id 'natures-spirit.multiloader-loader'
     id 'net.neoforged.moddev'
 }
 
 neoForge {
-    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    def at = project(':NaturesSpirit:common').file('src/main/resources/META-INF/accesstransformer.cfg')
     accessTransformers.from(at)
     runs {
         configureEach {
@@ -33,7 +33,7 @@ sourceSets {
     main {
         resources {
             srcDirs += [
-                    project(':common').file('src/main/generated')
+                    project(':NaturesSpirit:common').file('src/main/generated')
             ]
         }
     }
