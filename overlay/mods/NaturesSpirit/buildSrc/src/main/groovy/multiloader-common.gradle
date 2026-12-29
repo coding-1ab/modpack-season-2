@@ -50,7 +50,6 @@ repositories {
 // Read more about capabilities here: https://docs.gradle.org/current/userguide/component_capabilities.html#sec:declaring-additional-capabilities-for-a-local-component
 ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
     configurations."$variant".outgoing {
-        println("listing keys: $group ${project.group} ${base.archivesName.get()} $version $mod_id ${project.name} $minecraft_version")
         capability("${project.group}:${base.archivesName.get()}:$version")
         capability("${project.group}:$mod_id-${project.name}-${minecraft_version}:$version")
         capability("${project.group}:$mod_id:$version")
