@@ -5,8 +5,8 @@ plugins {
 }
 
 subprojects {
-    apply plugin: 'java'
     apply plugin: 'dev.architectury.loom'
+    apply plugin: 'java'
     loom {
         accessWidenerPath = project(':create-new-age:common').file('src/main/resources/create_new_age-common.accesswidener')
     }
