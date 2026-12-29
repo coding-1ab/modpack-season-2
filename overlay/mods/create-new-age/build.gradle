@@ -10,6 +10,13 @@ subprojects {
     loom {
         accessWidenerPath = project(':create-new-age:common').file('src/main/resources/create_new_age-common.accesswidener')
     }
+    dependencies {
+        minecraft "com.mojang:minecraft:${project(':create-new-age').minecraftVersion}"
+        mappings(loom.layered {
+            it.officialMojangMappings()
+            it.parchment("org.parchmentmc.data:parchment-${project(':create-new-age').minecraftVersion}:${project(':create-new-age').parchmentVersion}@zip")
+        })
+    }
 }
 
 ext.modPropertyFiles = ['gradle.properties', 'neoforge/gradle.properties']
