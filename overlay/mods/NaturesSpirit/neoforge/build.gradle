@@ -1,6 +1,6 @@
 plugins {
-    id 'natures-spirit.multiloader-loader'
     id 'net.neoforged.moddev'
+    id 'natures-spirit.multiloader-loader'
 }
 
 neoForge {
