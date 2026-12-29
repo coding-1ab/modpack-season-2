@@ -14,19 +14,6 @@ String buildNumber = System.getenv("GITHUB_RUN_NUMBER")
 version = "${mod_version}${release ? "" : "-dev"}+mc.${minecraft_version}${nightly ? "-build.${buildNumber}" : ""}"
 group = mod_group
 
-repositories {
-    maven { url = "https://maven.createmod.net" } // Create, Flywheel, Ponder
-    maven { url = "https://maven.ithundxr.dev/snapshots" } // Registrate
-    maven { url = "https://maven.realrobotix.me/master" } // Registrate
-    maven { url = "https://maven.neoforged.net/releases/" }
-    maven { url = "https://maven.theillusivec4.top/" } // Curios
-    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" }
-    maven { url = 'https://maven.blamejared.com' }
-    maven { url = "https://maven.ryanhcode.dev/releases" } // Sable
-
-
-}
-
 base {
     archivesName = mod_id
 }
