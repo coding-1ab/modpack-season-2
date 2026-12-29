@@ -11,6 +11,7 @@ pluginManagement {
     repositories {
         mavenCentral()
         gradlePluginPortal()
+        maven("https://maven.architectury.dev/")
         maven("https://maven.neoforged.net/releases")
 
         maven("https://maven.fabricmc.net/") {
@@ -84,6 +85,11 @@ for ((name, directory) in modDirectories) {
         include(":$name:common", ":$name:neoforge")
     }
     if (name == "NaturesSpirit") {
+        include(":$name:common", ":$name:neoforge")
+        project(":$name:common").projectDir = file("mods/$directory/common")
+        project(":$name:neoforge").projectDir = file("mods/$directory/neoforge")
+    }
+    if (name == "create-new-age") {
         include(":$name:common", ":$name:neoforge")
         project(":$name:common").projectDir = file("mods/$directory/common")
         project(":$name:neoforge").projectDir = file("mods/$directory/neoforge")

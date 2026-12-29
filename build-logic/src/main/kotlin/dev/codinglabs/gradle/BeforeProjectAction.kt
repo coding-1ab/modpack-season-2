@@ -27,6 +27,12 @@ class BeforeProjectAction(
         val isRoot = project.rootProject == project
 
         project.pluginManager.withPlugin("java") {
+            // Architectury Loom owns this configuration itself. Letting this hook
+            // create it first makes Loom fail while applying its plugin.
+            if (project.pluginManager.hasPlugin("dev.architectury.loom")) {
+                return@withPlugin
+            }
+
             val sourceSet = project.extensions.getByType(SourceSetContainer::class.java)
             project.configurations.maybeCreate("localRuntime")
             val transitive = project.configurations.create("transitive") {

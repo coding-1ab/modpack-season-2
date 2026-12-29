@@ -9,6 +9,14 @@ repositories {
         }
     }
     repo("maven.shadowsoffire.dev/releases", "dev.shadowsoffire")
+    repo("maven.parchmentmc.org", "org.parchmentmc.data")
+    maven {
+        url = uri("https://maven.neoforged.net/releases")
+        content {
+            includeGroupAndSubgroups("net.neoforged")
+            includeGroup("cpw.mods")
+        }
+    }
     repo('maven2.bai.lol', 'mcp.mobius.waila', 'lol.bai')
     repo('maven.shedaniel.me', 'me.shedaniel', 'me.shedaniel.cloth', 'dev.architectury')
     repo('maven.k-4u.nl', 'mcjty.theoneprobe')

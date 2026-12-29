@@ -1,0 +1,69 @@
+dependencies {
+    compileOnly(project(":create-new-age:common"))
+    neoForge("net.neoforged:neoforge:${project.neoforgeVersion}")
+
+    implementation(project(":Create")) { transitive = false }
+    implementation("net.createmod.ponder:ponder-neoforge:${ponderVersion}+mc${minecraftVersion}")
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraftVersion}:${flywheelVersion}")
+    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraftVersion}:${flywheelVersion}")
+    api("com.tterrag.registrate:Registrate:${rootProject.registrateVersion}")
+
+    if (enableCraftsAndAdditions.toBoolean()) {
+        runtimeOnly(project(":createaddition"))
+    }
+    if (enableAE2.toBoolean()) {
+        runtimeOnly(project(":ae2"))
+    }
+
+    compileOnly("io.github.llamalad7:mixinextras-common:0.5.0")
+    annotationProcessor(implementation(include("io.github.llamalad7:mixinextras-neoforge:0.5.0")))
+
+    // Computer Craft stuffs
+    compileOnly(project(":cc-tweaked:forge-api"))
+    if (enableCCT.toBoolean()) {
+        runtimeOnly(project(":cc-tweaked:forge"))
+    }
+
+    include("org.jgrapht:jgrapht-core:1.5.3")
+    include("org.jheaps:jheaps:0.14")
+    include("org.apfloat:apfloat:1.16.0")
+}
+
+processResources {
+    from(project(":create-new-age:common").sourceSets.main.resources)
+
+    var replaceProperties = [
+            "version"         : version.replaceAll("\\+.*-mc", "\\+mc"),
+            "minecraftVersion": minecraftVersion,
+            "neoforgeVersion" : neoforgeVersion,
+            "eslVersion"      : eslVersion,
+            "createVersion"   : createVersion.replaceAll("\\-.*", ""),
+            "cctVersion"      : cctVersion,
+            "objLoader"       : objLoader,
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(["META-INF/neoforge.mods.toml", "assets/**/*.json"]) {
+        expand replaceProperties
+    }
+}
+
+compileJava {
+    source(project(":create-new-age:common").sourceSets.main.allSource)
+}
+
+var modId = modProperties.getProperty("modId")
+
+
+loom {
+    runs {
+        datagen {
+            data()
+            programArgs("--all", "--mod", "${modId}")
+            programArgs("--output", file("src/generated/resources").absolutePath)
+            programArgs("--existing", file("../common/src/main/resources").absolutePath)
+        }
+    }
+}
+
