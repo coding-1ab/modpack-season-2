@@ -137,9 +137,13 @@ dependencies {
     compileOnly "curse.maven:createindustry-693815:7236535"
     implementation project(':Create')
     //CC
+    compileOnly project(':cc-tweaked:common-api')
     compileOnly project(':cc-tweaked:core-api')
+    compileOnly project(':cc-tweaked:core')
     compileOnly project(':cc-tweaked:forge-api')
     compileOnly project(':cc-tweaked:forge')
+    // Flywheel internals are referenced by the program prewarm integration.
+    compileOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
     //JEI, create addition, Create: Connected, Jade
     optional "mezz.jei:jei-${minecraft_version}-neoforge:19.27.0.340"
     runtimeOnly "maven.modrinth:spark:1.10.124-neoforge"
