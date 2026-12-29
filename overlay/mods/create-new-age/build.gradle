@@ -1,6 +1,15 @@
 plugins {
     id 'java-library'
     id 'net.neoforged.moddev'
+    id 'dev.architectury.loom' version '1.13-SNAPSHOT' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'dev.architectury.loom'
+    loom {
+        accessWidenerPath = project(':create-new-age:common').file('src/main/resources/create_new_age-common.accesswidener')
+    }
 }
 
 ext.modPropertyFiles = ['gradle.properties', 'neoforge/gradle.properties']
