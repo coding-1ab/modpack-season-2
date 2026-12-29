@@ -6,7 +6,7 @@ dependencies {
     implementation("net.createmod.ponder:ponder-neoforge:${ponderVersion}+mc${minecraftVersion}")
     compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraftVersion}:${flywheelVersion}")
     runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraftVersion}:${flywheelVersion}")
-    api("com.tterrag.registrate:Registrate:${rootProject.registrateVersion}")
+    api("com.tterrag.registrate:Registrate:${registrateVersion}")
 
     if (enableCraftsAndAdditions.toBoolean()) {
         runtimeOnly(project(":createaddition"))

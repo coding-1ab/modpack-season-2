@@ -9,9 +9,9 @@ dependencies {
         it.officialMojangMappings()
         it.parchment("org.parchmentmc.data:parchment-${minecraftVersion}:${parchmentVersion}@zip")
     })
-    neoForge("net.neoforged:neoforge:${rootProject.neo_version}")
+    neoForge("net.neoforged:neoforge:${neoforgeVersion}")
 
-    compileOnly("com.simibubi.create:create-${rootProject.minecraftVersion}:${rootProject.createVersion}:slim") { transitive = false }
+    compileOnly(project(":Create")) { transitive = false }
     implementation("net.createmod.ponder:ponder-neoforge:${ponderVersion}+mc${minecraftVersion}")
     implementation("dev.engine-room.flywheel:flywheel-neoforge-${minecraftVersion}:${flywheelVersion}")
     compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraftVersion}:${flywheelVersion}")
@@ -22,10 +22,11 @@ dependencies {
     implementation("org.jheaps:jheaps:0.14")
     implementation("org.apfloat:apfloat:1.16.0")
 
-    compileOnly("cc.tweaked:cc-tweaked-${rootProject.minecraftVersion}-common-api:${rootProject.cctVersion}")
+    compileOnly(project(":cc-tweaked:common-api"))
+    compileOnly(project(":cc-tweaked:core-api"))
     if (enableCCT.toBoolean()) {
         // TODO: Make this platform agnostic
-        compileOnly("cc.tweaked:cc-tweaked-${rootProject.minecraftVersion}-forge-api:${rootProject.cctVersion}")
+        compileOnly(project(":cc-tweaked:forge-api"))
     }
 
 //    modCompileOnly("net.fabricmc:fabric-loader:${project(":fabric").fabricLoaderVersion}")
