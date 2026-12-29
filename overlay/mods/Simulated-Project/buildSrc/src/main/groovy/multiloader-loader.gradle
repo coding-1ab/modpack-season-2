@@ -56,6 +56,7 @@ dependencies {
     }
 
     // Mod compat
+    compileOnly project(':cc-tweaked:common-api')
     compileOnly project(':cc-tweaked:core-api')
     compileOnly project(':cc-tweaked:forge-api')
     localRuntime project(rootProject.ccTweakedForge)
