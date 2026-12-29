@@ -138,6 +138,7 @@ dependencies {
     implementation project(':Create')
     //CC
     compileOnly project(':cc-tweaked:common-api')
+    compileOnly project(':cc-tweaked:common')
     compileOnly project(':cc-tweaked:core-api')
     compileOnly project(':cc-tweaked:core')
     compileOnly project(':cc-tweaked:forge-api')
