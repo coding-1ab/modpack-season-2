@@ -145,3 +145,7 @@
     url = https://github.com/coding-1ab/Quicksand.git
     branch = 1.21.1
     upstream = https://github.com/DragonsPlusMinecraft/Quicksand.git
+
+[updater]
+    url = https://github.com/coding-1ab/modpack-updater.git
+    branch = main
